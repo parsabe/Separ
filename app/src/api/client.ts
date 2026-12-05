@@ -40,7 +40,7 @@ export function parseHashAuth(): { token?: string; endpoint?: string; platform?:
   };
 }
 
-export async function discoverConnection(): Promise<ConnectionConfig> {
+export async function discoverConnection(signal?: AbortSignal): Promise<ConnectionConfig> {
   const fromHash = parseHashAuth();
   if (isTauriRuntime()) {
     try {
@@ -53,7 +53,7 @@ export async function discoverConnection(): Promise<ConnectionConfig> {
       };
       let res = await invoke<Discovery>("discover_daemon");
       if (res.os_platform === "windows" && !res.token) {
-        for (let attempt = 0; attempt < 30 && !res.token; attempt++) {
+        for (let attempt = 0; attempt < 30 && !res.token && !signal?.aborted; attempt++) {
           await new Promise(resolve => setTimeout(resolve, 400));
           res = await invoke<Discovery>("discover_daemon");
         }
@@ -137,7 +137,7 @@ export class SeparApiClient {
     } finally { reader.releaseLock(); }
   }
 
-  async getUiPrefs(): Promise<UiPrefs> {
+  async getUiPrefs(signal?: AbortSignal): Promise<UiPrefs> {
     if (isTauriRuntime()) {
       try {
         const { invoke } = await import("@tauri-apps/api/core");
@@ -147,7 +147,7 @@ export class SeparApiClient {
       }
     }
     const res = await fetch(`${this.endpoint}/api/ui-prefs`, {
-      headers: this.headers(),
+      headers: this.headers(), signal,
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);

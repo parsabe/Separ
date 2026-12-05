@@ -35,7 +35,8 @@
     "notifications": "Notifications",
     "profileLaptop": "Laptop",
     "profileServer": "Server",
-    "disconnected": "Daemon offline — connect token"
+    "disconnected": "Daemon offline — connect token",
+    "minimizeToTray": "Minimize to tray"
   },
   "theme": {
     "light": "Light",
@@ -170,5 +171,12 @@
     "loaded": "Loaded",
     "missing": "Missing",
     "mismatch": "Digest mismatch"
+  },
+  "startup": {
+    "title": "Starting Separ",
+    "connection": "Finding the local service…",
+    "preferences": "Reading your preferences…",
+    "dashboard": "Loading the dashboard…",
+    "ready": "Ready"
   }
 }

@@ -3,6 +3,7 @@ import {
   Bell,
   Laptop,
   MessageSquare,
+  Minimize2,
   Moon,
   PanelLeft,
   Search,
@@ -10,6 +11,7 @@ import {
   Shield,
   Sun,
 } from "lucide-react";
+import { isTauriRuntime } from "../api/client";
 import { useI18n } from "../i18n";
 import type { DaemonState, ThemeChoice } from "../types";
 
@@ -133,6 +135,18 @@ export const TopBar: React.FC<{
             </span>
           )}
         </button>
+
+        {isTauriRuntime() && (
+          <button
+            type="button"
+            onClick={() => void import("@tauri-apps/api/core").then(({ invoke }) => invoke("minimize_to_tray")).catch(console.error)}
+            aria-label={t("topbar.minimizeToTray")}
+            title={t("topbar.minimizeToTray")}
+            className="p-2 rounded-control text-muted hover:text-text hover:bg-surface-2 border border-border"
+          >
+            <Minimize2 className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
 
         <div
           data-testid="host-card"

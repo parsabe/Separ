@@ -3,6 +3,7 @@ import { discoverConnection, isTauriRuntime, SeparApiClient, type ConnectionConf
 import { ChatDrawer, ChatPanelContent } from "./components/ChatDrawer";
 import { SearchModal } from "./components/SearchModal";
 import { NAV_ITEMS, Sidebar } from "./components/Sidebar";
+import { Startup, type StartupStage } from "./components/Startup";
 import { TopBar } from "./components/TopBar";
 import { I18nProvider, useI18n } from "./i18n";
 import { Overview } from "./pages/Overview";
@@ -17,23 +18,41 @@ const isWindows = (platform: string) => platform === "win32" || platform === "wi
 export function App() {
   const [prefs, setPrefs] = useState(defaults);
   const [connection, setConnection] = useState(initial);
-  const [ready, setReady] = useState(false);
+  const [startup, setStartup] = useState<StartupStage | null>("connection");
+  const [initialState, setInitialState] = useState<DaemonState | null>(null);
   const client = useMemo(() => new SeparApiClient(connection.endpoint, connection.token, connection.readOnly), [connection]);
+
   useEffect(() => {
-    let active = true;
-    void discoverConnection().then(found => {
-      if (active) { setConnection(found); setReady(true); }
-    }).catch(() => { if (active) setReady(true); });
-    return () => { active = false; };
+    const stop = new AbortController();
+    const start = performance.now();
+
+    async function initialize() {
+      const found = await discoverConnection(stop.signal).catch(() => initial);
+      if (stop.signal.aborted) return;
+      const local = new SeparApiClient(found.endpoint, found.token, found.readOnly);
+      setConnection(found);
+      setStartup("preferences");
+
+      const preferenceSignal = AbortSignal.any([stop.signal, AbortSignal.timeout(2000)]);
+      const preferences = await local.getUiPrefs(preferenceSignal).catch(() => defaults);
+      if (stop.signal.aborted) return;
+      setPrefs({ ...defaults, ...preferences, save_conversations: false });
+      setStartup("dashboard");
+
+      const dashboardSignal = AbortSignal.any([stop.signal, AbortSignal.timeout(2500)]);
+      const state = await local.getState(dashboardSignal).catch(() => null);
+      if (stop.signal.aborted) return;
+      setInitialState(state);
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, 650 - (performance.now() - start))));
+      if (stop.signal.aborted) return;
+      setStartup("ready");
+      await new Promise(resolve => setTimeout(resolve, 180));
+      if (!stop.signal.aborted) setStartup(null);
+    }
+
+    void initialize();
+    return () => stop.abort();
   }, []);
-  useEffect(() => {
-    if (!ready) return;
-    let active = true;
-    void client.getUiPrefs().then(value => {
-      if (active) setPrefs({ ...defaults, ...value, save_conversations: false });
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [client, ready]);
 
   function updatePrefs(update: Partial<UiPrefs>) {
     setPrefs(current => ({ ...current, ...update }));
@@ -41,16 +60,16 @@ export function App() {
   }
 
   return <I18nProvider locale={prefs.locale} onChangeLocale={locale => updatePrefs({ locale })}>
-    <Dashboard {...{ connection, setConnection, ready, client, prefs, updatePrefs }} />
+    {startup ? <Startup stage={startup} /> : <Dashboard {...{ connection, setConnection, initialState, client, prefs, updatePrefs }} />}
   </I18nProvider>;
 }
 
-function Dashboard({ connection, setConnection, ready, client, prefs, updatePrefs }: {
-  connection: ConnectionConfig; setConnection: (config: ConnectionConfig) => void; ready: boolean;
+function Dashboard({ connection, setConnection, initialState, client, prefs, updatePrefs }: {
+  connection: ConnectionConfig; setConnection: (config: ConnectionConfig) => void; initialState: DaemonState | null;
   client: SeparApiClient; prefs: UiPrefs; updatePrefs: (update: Partial<UiPrefs>) => void;
 }) {
   const { t } = useI18n();
-  const [state, setState] = useState<DaemonState | null>(null);
+  const [state, setState] = useState<DaemonState | null>(initialState);
   const [models, setModels] = useState<CatalogModelInfo[]>([]);
   const [agents, setAgents] = useState<AgentInfo[]>([defaultAgent]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -97,8 +116,6 @@ function Dashboard({ connection, setConnection, ready, client, prefs, updatePref
   }, [client]);
 
   useEffect(() => {
-    if (!ready) return;
-    setState(null);
     const stop = new AbortController();
     const update = () => void client.getState(stop.signal).then(result => {
       if (!stop.signal.aborted) setState(result);
@@ -107,7 +124,7 @@ function Dashboard({ connection, setConnection, ready, client, prefs, updatePref
     void client.streamState(stop.signal, value => { if (!stop.signal.aborted) setState(value); }).catch(() => {});
     const timer = setInterval(update, 5000);
     return () => { clearInterval(timer); stop.abort(); };
-  }, [client, ready]);
+  }, [client]);
 
   useEffect(() => {
     if (!state) return;
@@ -169,7 +186,7 @@ function Dashboard({ connection, setConnection, ready, client, prefs, updatePref
     <SearchModal open={search} onClose={() => setSearch(false)} {...{ state, client }} onCitation={setDoc} onNavigate={navigate} />
     {setupOpen && <AssistantSetup models={models} agents={agents} profile={state?.host_info?.profile || "laptop"}
       close={(model) => { setSetupOpen(false); updatePrefs({ assistant_setup_done: true, assistant_model: model }); }} />}
-    {auth && <ConnectDialog {...{ connection }} close={() => setAuth(false)} onConnect={next => { setConnection(next); setAuth(false); }} />}
+    {auth && <ConnectDialog {...{ connection }} close={() => setAuth(false)} onConnect={next => { setState(null); setConnection(next); setAuth(false); }} />}
     {doc && <dialog open className="separ-card fixed z-50 top-[18vh] px-5 py-5 max-w-xl w-[90%] text-text space-y-3" aria-label={doc.section}>
       <div className="page-heading"><h2 className="separ-card-title">{doc.section}</h2><button className="control" onClick={() => setDoc(undefined)} autoFocus>{t("common.close")}</button></div>
       <p className="separ-muted font-mono">{doc.doc}</p><p className="whitespace-pre-wrap">{doc.snippet}</p>

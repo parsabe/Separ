@@ -69,14 +69,14 @@ jobs:
         include:
           - id: linux
             os: ubuntu-latest
-            bundles: deb appimage
+            bundle: deb
           - id: fedora
             os: ubuntu-latest
             container: fedora:43
-            bundles: rpm
+            bundle: rpm
           - id: windows
             os: windows-latest
-            bundles: msi nsis
+            bundle: nsis
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     defaults:
@@ -89,11 +89,11 @@ jobs:
         if: matrix.id == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64 xdg-utils
+          sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xdg-utils
       - name: Fedora build prerequisites
         if: matrix.id == 'fedora'
         run: |
-          dnf -y install git gcc gcc-c++ make pkg-config webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel rpm-build nodejs npm python3.13
+          dnf -y install git gcc gcc-c++ make pkg-config webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel rpm-build nodejs npm python3-pip
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         if: matrix.id != 'fedora'
@@ -115,37 +115,42 @@ jobs:
           python -m pip install . pyinstaller
           python packaging/build_windows_sidecar.py
           app/src-tauri/binaries/separ-x86_64-pc-windows-msvc.exe --version
-      - name: Build desktop packages
+      - name: Build installer
         run: |
           if [ "${{ matrix.id }}" = "fedora" ]; then
-            python3.13 packaging/build_packages.py --desktop ${{ matrix.bundles }}
+            python3 packaging/build_packages.py --desktop rpm
           else
-            python packaging/build_packages.py --desktop ${{ matrix.bundles }}
+            python packaging/build_packages.py --desktop ${{ matrix.bundle }}
           fi
-      - name: Check Linux package metadata
+      - name: Test Debian installer
         if: matrix.id == 'linux'
         run: |
-          dpkg-deb --info dist/*.deb
-          test -s "$(find dist -name '*.AppImage' -print -quit)"
-      - name: Check Fedora package metadata
+          sudo apt-get install -y ./dist/installers/*.deb
+          separ --version
+          test -x /usr/bin/separ-app
+      - name: Test Fedora installer
         if: matrix.id == 'fedora'
-        run: rpm -qip dist/*.rpm
-      - name: Install Windows packages
+        run: |
+          dnf -y install ./dist/installers/*.rpm
+          separ --version
+          test -x /usr/bin/separ-app
+      - name: Test Windows installer
         if: matrix.id == 'windows'
         shell: pwsh
         run: |
-          $msi = (Get-ChildItem dist/*.msi | Select-Object -First 1).FullName
-          $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
-          if ($install.ExitCode -notin 0,3010) { exit $install.ExitCode }
-          $remove = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
-          if ($remove.ExitCode -notin 0,3010) { exit $remove.ExitCode }
-          $nsis = (Get-ChildItem dist/*.exe | Select-Object -First 1).FullName
-          $install = Start-Process $nsis -ArgumentList "/S" -Wait -PassThru
+          $setup = (Get-ChildItem dist/installers/*.exe -ErrorAction Stop).FullName
+          $location = Join-Path $env:RUNNER_TEMP "separ-install-check"
+          $install = Start-Process $setup -ArgumentList "/S /D=$location" -Wait -PassThru
           if ($install.ExitCode -ne 0) { exit $install.ExitCode }
-      - uses: actions/upload-artifact@v4
+          if (!(Test-Path (Join-Path $location "separ-app.exe"))) {
+            throw "Desktop executable missing from the installed application"
+          }
+          & (Join-Path $location "separ.exe") --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ matrix.id }}
-          path: dist/*
+          path: dist/installers/*
+          archive: false
           if-no-files-found: error
 
   packages:
@@ -211,9 +216,9 @@ jobs:
         with:
           name: packages
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: desktop-*
+          pattern: separ*
           merge-multiple: true
           path: dist/desktop
       - name: The tag names the packaged version
@@ -222,18 +227,24 @@ jobs:
           desktop=$(node -p "require('./app/package.json').version")
           tag="${GITHUB_REF_NAME#v}"
           mkdir -p dist/release
-          cp dist/separ_*_amd64.deb dist/separ-*.x86_64.rpm dist/release/
           case "$tag" in
             "$desktop") cp dist/desktop/* dist/release/ ;;
-            "$core"|"${core%.0}") ;;
+            "$core"|"${core%.0}") cp dist/separ_*_amd64.deb dist/separ-*.x86_64.rpm dist/release/ ;;
             *) echo "Tag $tag does not match core $core or desktop $desktop"; exit 1 ;;
           esac
       - name: Checksums
-        run: cd dist/release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+        run: |
+          cd dist/release
+          if compgen -G '*.exe' >/dev/null; then
+            sha256sum -- *
+          else
+            sha256sum -- * > SHA256SUMS
+            cat SHA256SUMS
+          fi
       - name: Attach the packages to a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Separ $GITHUB_REF_NAME" \
-            --notes "Built and checked by CI. Verify with sha256sum --ignore-missing -c SHA256SUMS." \
+            --notes "Installers built and checked by CI." \
             dist/release/*

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import re
@@ -49,6 +50,12 @@ VERSION = _version()
 RELEASE = "1"
 PKG_NAME = "separ"
 DESKTOP_RECOMMENDATION = "Recommends: separ-app"
+DESKTOP_VERSION = json.loads((ROOT_DIR / "app/package.json").read_text())["version"]
+INSTALLER_NAMES = {
+    "deb": f"separ_{DESKTOP_VERSION}_amd64.deb",
+    "rpm": f"separ-{DESKTOP_VERSION}-{RELEASE}.x86_64.rpm",
+    "nsis": f"separ-{DESKTOP_VERSION}-x64-setup.exe",
+}
 MIN_PYTHON = (3, 12)
 PYTHONS = ("3.12", "3.13", "3.14")  # one wheel set each; the installer picks the host's
 PIP_VERSION = "26.1.2"  # vendored so the venv needs neither ensurepip nor python3-venv
@@ -279,15 +286,39 @@ def stage_browser(stage_root: Path) -> None:
             (unit_dir / uname).chmod(0o644)
 
 
-def build_deb(arch: str, cache: Path | None = None) -> Path:
+def stage_desktop(stage_root: Path, binary: Path) -> None:
+    app = ROOT_DIR / "app/src-tauri"
+    shutil.copy2(binary, stage_root / "usr/bin/separ-app")
+    entry = stage_root / "usr/share/applications/separ.desktop"
+    shutil.copy2(app / "separ.desktop.hbs", entry)
+    # The combined package already owns the Separ hicolor icons from stage_files.
+    text = entry.read_text(encoding="utf-8").replace("Icon=separ-app", "Icon=separ")
+    entry.write_text(text, encoding="utf-8")
+
+
+def build_deb(
+    arch: str,
+    cache: Path | None = None,
+    *,
+    desktop_binary: Path | None = None,
+    output_dir: Path = DIST_DIR,
+) -> Path:
     """Build the Debian .deb package for one architecture."""
     deb_arch = ARCHES[arch][0]
+    version = DESKTOP_VERSION if desktop_binary else VERSION
+    optional_desktop = DESKTOP_RECOMMENDATION
+    runtime = "python3 (>= 3.12) | python3.12"
+    if desktop_binary:
+        optional_desktop = "Conflicts: separ-app\nReplaces: separ-app"
+        runtime += ", libwebkit2gtk-4.1-0, libgtk-3-0 | libgtk-3-0t64, libayatana-appindicator3-1"
     print(f"== Building Debian package (.deb, {deb_arch}) ==")
     deb_staging = BUILD_DIR / "deb"
     clean_dir(deb_staging)
     data_dir = deb_staging / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     stage_files(data_dir, arch, cache)
+    if desktop_binary is not None:
+        stage_desktop(data_dir, desktop_binary)
 
     # Installed-Size calculation (KiB)
     total_size = sum(f.stat().st_size for f in data_dir.glob("**/*") if f.is_file())
@@ -305,15 +336,15 @@ def build_deb(arch: str, cache: Path | None = None) -> Path:
     deb_description = f"Description: {SUMMARY}\n" + "\n".join(desc_lines)
 
     control_content = f"""Package: {PKG_NAME}
-Version: {VERSION}
+Version: {version}
 Section: utils
 Priority: optional
 Architecture: {deb_arch}
 Installed-Size: {installed_size_kb}
 Maintainer: {MAINTAINER}
-{DESKTOP_RECOMMENDATION}
+{optional_desktop}
 Homepage: {HOMEPAGE}
-Depends: python3 (>= 3.12) | python3.12
+Depends: {runtime}
 {deb_description}
 """
     (debian_dir / "control").write_text(control_content, encoding="utf-8")
@@ -427,8 +458,8 @@ exit 0
     deb_binary = deb_staging / "debian-binary"
     deb_binary.write_text("2.0\n", encoding="ascii")
 
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    deb_output = DIST_DIR / f"{PKG_NAME}_{VERSION}_{deb_arch}.deb"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    deb_output = output_dir / f"{PKG_NAME}_{version}_{deb_arch}.deb"
     if deb_output.exists():
         deb_output.unlink()
 
@@ -446,29 +477,45 @@ exit 0
     return deb_output
 
 
-def build_rpm(arch: str, cache: Path | None = None) -> Path:
+def build_rpm(
+    arch: str,
+    cache: Path | None = None,
+    *,
+    desktop_binary: Path | None = None,
+    output_dir: Path = DIST_DIR,
+) -> Path:
     """Build the Red Hat .rpm package for one architecture with rpmbuild."""
     rpm_arch = ARCHES[arch][1]
+    version = DESKTOP_VERSION if desktop_binary else VERSION
+    optional_desktop = DESKTOP_RECOMMENDATION
+    runtime = "(python3.12 or python3.13 or python3.14)"
+    desktop_files = ""
+    if desktop_binary:
+        optional_desktop = "Obsoletes:      separ-app"
+        runtime += ", webkit2gtk4.1, gtk3, libappindicator-gtk3"
+        desktop_files = "/usr/bin/separ-app\n"
     print(f"== Building RPM package (.rpm, {rpm_arch}) ==")
     rpm_topdir = BUILD_DIR / "rpmbuild"
     clean_dir(rpm_topdir)
     for sub in ("BUILD", "RPMS", "SOURCES", "SPECS", "SRPMS", "tmp"):
         (rpm_topdir / sub).mkdir(parents=True, exist_ok=True)
 
-    stage_dir = rpm_topdir / "BUILD" / f"{PKG_NAME}-{VERSION}"
+    stage_dir = rpm_topdir / "BUILD" / f"{PKG_NAME}-{version}"
     stage_dir.mkdir(parents=True, exist_ok=True)
     stage_files(stage_dir, arch, cache)
+    if desktop_binary is not None:
+        stage_desktop(stage_dir, desktop_binary)
 
     spec_content = f"""Name:           {PKG_NAME}
-Version:        {VERSION}
+Version:        {version}
 Release:        {RELEASE}%{{?dist}}
 Summary:        {SUMMARY}
 License:        GPL-3.0-or-later
 URL:            {HOMEPAGE}
 BuildArch:      {rpm_arch}
 AutoReqProv:    no
-Requires:       (python3.12 or python3.13 or python3.14)
-{DESKTOP_RECOMMENDATION}
+Requires:       {runtime}
+{optional_desktop}
 %global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
 
@@ -500,7 +547,7 @@ fi
 {PREFIX}
 /usr/bin/separ
 /usr/bin/refmon
-/usr/share/separ
+{desktop_files}/usr/share/separ
 /usr/share/refmon
 /usr/share/applications/separ.desktop
 /usr/share/icons/hicolor/scalable/apps/separ.svg
@@ -522,7 +569,7 @@ fi
 %doc /usr/share/doc/refmon/copyright
 
 %changelog
-* Mon Nov 23 2026 Separ Team <separ@example.org> - {VERSION}-{RELEASE}
+* Mon Nov 23 2026 Separ Team <separ@example.org> - {version}-{RELEASE}
 - Private venv from vendored pinned wheels; per-architecture package.
 * Mon Nov 02 2026 Refmon Team <refmon@example.org> - 2.0.0-1
 - Release version 2.0.0 with Live Reference Monitor GUI and Audio Alerts.
@@ -549,13 +596,38 @@ fi
     if not rpm_files:
         raise RuntimeError("rpmbuild completed but no .rpm file was found")
 
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    rpm_output = DIST_DIR / f"{PKG_NAME}-{VERSION}-{RELEASE}.{rpm_arch}.rpm"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rpm_output = output_dir / f"{PKG_NAME}-{version}-{RELEASE}.{rpm_arch}.rpm"
     if rpm_output.exists():
         rpm_output.unlink()
     shutil.copy2(rpm_files[0], rpm_output)
     print(f"Created: {rpm_output} ({rpm_output.stat().st_size:,} bytes)")
     return rpm_output
+
+
+def build_installers(formats: list[str], output_dir: Path, cache: Path | None) -> None:
+    app = ROOT_DIR / "app"
+    release = app / "src-tauri/target/release"
+    if sys.platform == "win32":
+        if formats != ["nsis"]:
+            raise SystemExit("use --desktop nsis on the Windows runner")
+        subprocess.run(
+            ["npm.cmd", "run", "tauri", "build", "--", "--bundles", "nsis"], cwd=app, check=True
+        )
+        bundle = release / "bundle/nsis" / f"separ-app_{DESKTOP_VERSION}_x64-setup.exe"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        target = output_dir / INSTALLER_NAMES["nsis"]
+        shutil.copy2(bundle, target)
+        print(target)
+        return
+    if sys.platform != "linux" or "nsis" in formats:
+        raise SystemExit("build deb and rpm on Linux and nsis on Windows")
+    subprocess.run(["npm", "run", "tauri", "build", "--", "--no-bundle"], cwd=app, check=True)
+    builders = {"deb": build_deb, "rpm": build_rpm}
+    for format_name in formats:
+        builders[format_name](
+            host_arch(), cache, desktop_binary=release / "separ-app", output_dir=output_dir
+        )
 
 
 def main() -> int:
@@ -566,8 +638,14 @@ def main() -> int:
     parser.add_argument(
         "--desktop",
         nargs="+",
-        choices=("deb", "rpm", "appimage", "msi", "nsis"),
-        help="build these Tauri desktop bundles",
+        choices=tuple(INSTALLER_NAMES),
+        help="build a single combined desktop installer per selected format",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=DIST_DIR / "installers",
+        help="destination for desktop installers",
     )
     parser.add_argument("--arch", choices=sorted(ARCHES), default=host_arch())
     parser.add_argument("--wheel-cache", default=None, help="offline: take wheels from here")
@@ -580,30 +658,7 @@ def main() -> int:
     cache = Path(args.wheel_cache) if args.wheel_cache else None
 
     if args.desktop:
-        app = ROOT_DIR / "app"
-        npm = "npm.cmd" if sys.platform == "win32" else "npm"
-        subprocess.run(
-            [npm, "run", "tauri", "build", "--", "--bundles", ",".join(args.desktop)],
-            cwd=app,
-            check=True,
-        )
-        for bundle in args.desktop:
-            directory = app / "src-tauri" / "target" / "release" / "bundle" / bundle
-            artifacts = [
-                file
-                for file in directory.glob("*")
-                if file.is_file()
-                and file.suffix.lower() in {".deb", ".rpm", ".appimage", ".msi", ".exe"}
-            ]
-            if not artifacts:
-                raise RuntimeError(f"Tauri did not produce the {bundle} bundle")
-            DIST_DIR.mkdir(parents=True, exist_ok=True)
-            for artifact in artifacts:
-                target = DIST_DIR / artifact.name
-                if bundle in {"deb", "rpm"}:
-                    target = DIST_DIR / artifact.name.replace("Separ", "separ-app", 1)
-                shutil.copy2(artifact, target)
-                print(target)
+        build_installers(list(dict.fromkeys(args.desktop)), args.output_dir.resolve(), cache)
         return 0
     if args.wheels_only:
         out = DIST_DIR / f"wheels-{args.arch}"

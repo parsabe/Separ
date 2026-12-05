@@ -2,8 +2,65 @@ use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-#[cfg(windows)]
-use tauri::Manager;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, WindowEvent};
+
+const TRAY_ID: &str = "separ";
+
+fn show_dashboard(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "tray-open", "Open Separ", true, None::<&str>)?;
+    let hide = MenuItem::with_id(app, "tray-hide", "Hide Separ", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "tray-quit", "Quit Separ", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &hide, &quit])?;
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
+        .tooltip("Separ")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "tray-open" => show_dashboard(app),
+            "tray-hide" => {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+            "tray-quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_dashboard(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    builder.build(app)?;
+    Ok(())
+}
+
+#[tauri::command]
+fn minimize_to_tray(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.app_handle().tray_by_id(TRAY_ID).is_some() {
+        window.hide()
+    } else {
+        window.minimize()
+    }
+    .map_err(|error| error.to_string())
+}
 
 #[derive(Default)]
 struct Sidecar {
@@ -230,15 +287,25 @@ pub fn enforce_non_root() {
 pub fn run() {
     enforce_non_root();
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_dashboard(app)))
         .manage(Sidecar::default())
         .setup(|app| {
             #[cfg(windows)]
             start_sidecar(app.handle());
-            #[cfg(not(windows))]
-            let _ = app;
+            if let Err(error) = install_tray(app.handle()) {
+                eprintln!("Separ tray unavailable: {error}");
+            }
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.app_handle().tray_by_id(TRAY_ID).is_some() && window.hide().is_ok() {
+                    api.prevent_close();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            minimize_to_tray,
             discover_daemon,
             read_local_prefs,
             write_local_prefs
@@ -246,6 +313,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Separ desktop application");
     app.run(|handle, event| {
+        #[cfg(target_os = "macos")]
+        if matches!(&event, tauri::RunEvent::Reopen { has_visible_windows: false, .. }) {
+            show_dashboard(handle);
+        }
         #[cfg(windows)]
         if matches!(event, tauri::RunEvent::Exit) {
             if let Some(mut child) = handle.state::<Sidecar>().child.lock().unwrap().take() {

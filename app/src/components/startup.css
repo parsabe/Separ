@@ -1,0 +1,90 @@
+.startup {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 6vw, 72px);
+  color: #f1f5f9;
+  background:
+    radial-gradient(ellipse at 50% 30%, #12333a 0%, transparent 58%),
+    #070e17;
+}
+
+.startup-card {
+  width: min(100%, 620px);
+  overflow: hidden;
+  border: 1px solid #33565f;
+  border-radius: 22px;
+  background: #101c28;
+  box-shadow: 0 24px 80px #020617aa, 0 0 45px #22d3ee12;
+}
+
+.startup-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #050607;
+}
+
+.startup-content {
+  display: grid;
+  gap: 12px;
+  padding: 22px 26px 26px;
+}
+
+.startup-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.startup-status h1 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.startup-status span {
+  color: #67e8f9;
+  font: 600 13px var(--font-mono);
+}
+
+.startup-content p {
+  color: #b6c8d6;
+  font-size: 13px;
+}
+
+.startup-progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #283d4c;
+}
+
+.startup-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0891b2, #67e8f9);
+  box-shadow: 0 0 13px #22d3ee70;
+  position: relative;
+  overflow: hidden;
+  transition: width 180ms ease-out;
+}
+
+.startup-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #ffffff70, transparent);
+  transform: translateX(-100%);
+  animation: startup-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes startup-sweep {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-fill { transition: none; }
+  .startup-fill::after { animation: none; }
+}

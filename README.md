@@ -34,13 +34,16 @@ and support CSV and the system Print / Save PDF dialog.
 
 | Platform | Desktop package | Protection |
 |---|---|---|
-| Debian and Ubuntu | `separ-app_3.0.0_amd64.deb` | Linux daemon with configured sensors |
-| Fedora and compatible RPM distributions | `separ-app-3.0.0-1.x86_64.rpm` | Linux daemon with configured sensors |
-| Linux portable | `separ-app_3.0.0_amd64.AppImage` | Linux daemon with configured sensors |
-| Windows | MSI or NSIS installer | Diagnostic sidecar, local chat and read-only Linux dashboards. Windows sensors are inactive in v3. |
+| Debian and Ubuntu | `separ_3.0.0_amd64.deb` | Linux daemon with configured sensors |
+| Fedora and compatible RPM distributions | `separ-3.0.0-1.x86_64.rpm` | Linux daemon with configured sensors |
+| Windows | `separ-3.0.0-x64-setup.exe` | Diagnostic sidecar, local chat and read-only Linux dashboards. Windows sensors are inactive in v3. |
 
-The desktop is optional. Linux enforcement stays in the headless daemon. For a remote
-read-only dashboard, forward the daemon's loopback port using SSH and use its scoped
+The Linux desktop installers include the dashboard, CLI, and daemon. When Separ opens, the
+startup screen shows its progress as it connects and loads the dashboard. Use the tray button
+to keep the app running in the background. The tray menu can reopen the dashboard or quit Separ.
+On Linux, the desktop environment must expose a system tray.
+
+For a remote read-only dashboard, forward the daemon's loopback port using SSH and use its scoped
 `dashboard.token`. See [the dashboard API and token scope](docs/api.md#read-only-dashboard).
 
 ## ⚙️ How It Works: The Six-Stage Pipeline
@@ -162,31 +165,28 @@ Debian 12 is not supported (its Python is 3.11). To build the packages yourself 
 `python3.12 packaging/build_packages.py --all --arch amd64` (or `--arch arm64`) writes them to
 `dist/` (~17 MB each); packages are built, never committed.
 
-### Install the optional desktop
+### Install Separ Desktop
 
-Choose the desktop package for your system and verify its SHA-256 against the release's
-`SHA256SUMS`. On Linux, install the headless package before connecting the desktop to
-the daemon. [Release downloads](https://github.com/parsabe/Separ/releases)
+Use the single installer for your platform. The Linux packages include the core and desktop
+application. Use `separ setup` to configure the Linux daemon before enabling protection.
+[Release downloads](https://github.com/parsabe/Separ/releases)
 
 ```bash
 # Debian or Ubuntu
-sudo apt install ./separ-app_3.0.0_amd64.deb
+sudo apt install ./separ_3.0.0_amd64.deb
 
 # Fedora
-sudo dnf install ./separ-app-3.0.0-1.x86_64.rpm
-
-# AppImage
-chmod +x ./separ-app_3.0.0_amd64.AppImage
-./separ-app_3.0.0_amd64.AppImage
+sudo dnf install ./separ-3.0.0-1.x86_64.rpm
 ```
 
-On Windows, run the MSI or NSIS installer and launch Separ from the Start menu.
-To build the Linux packages from a checkout with the native prerequisites installed:
+On Windows, run `separ-3.0.0-x64-setup.exe` and launch Separ from the Start menu.
+The setup executable includes WebView2 for installations that need it.
+
+To build the Linux installers from a checkout with the native prerequisites installed:
 
 ```bash
-cd app
-npm ci
-npm run tauri build -- --bundles deb,rpm,appimage
+npm --prefix app ci
+python3.12 packaging/build_packages.py --desktop deb rpm
 ```
 
 ### Option B: POSIX Installer Script (`install.sh`)
