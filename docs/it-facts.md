@@ -5,6 +5,9 @@ Everything the paper (`documentation/main.tex`) and the IT security guides
 durations is taken from this file. The guides may name only commands and flags that appear in
 sections 1 and 8. The core deployment facts were collected on 2026-11-23 on the development machine (a Kali Linux laptop with Python 3.14,
 **not** one of the target distributions), from branch `docs/paper-and-it-guide`, version 2.4.0.
+On 2026-12-05 section 1 was regenerated for version 3.1.0 (only the `--version` line changed: no
+command, option or help text differs from 2.4.0) and the 3.1 installers were recorded in section
+2.1; the lab measurements of sections 4 and 5 are those of 2.4.0 (the detection core is unchanged).
 
 Regenerate section 1 with `python scripts/it_facts.py` (`--check docs/it-facts.md` verifies it).
 
@@ -13,7 +16,7 @@ Regenerate section 1 with `python scripts/it_facts.py` (`--check docs/it-facts.m
 ### `separ --version`
 
 ```text
-separ 2.4.0
+separ 3.1.0
 ```
 
 ### `separ setup --help`
@@ -470,6 +473,10 @@ options:
 
 ## 2. What the packages install (from `dist/separ_2.4.0_amd64.deb`)
 
+This is the headless package (`build_packages.py --all`, `--deb` or `--rpm`): the core without the
+desktop. Version 3.1 releases the installers of section 2.1 instead, which contain all of it plus
+the desktop; the headless package stays buildable for servers, RHEL-family 9 and arm64.
+
 - `Architecture: amd64`, `Depends: python3 (>= 3.12) | python3.12` (the `.rpm` is `x86_64` and
   requires `python3.12 or python3.13 or python3.14`).
 - `/usr/bin/separ` and `/usr/bin/refmon`: launchers that run `/opt/separ/venv/bin/separ`.
@@ -514,6 +521,37 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 ```
+
+## 2.1 The 3.1 installers (recorded 2026-12-05)
+
+One file per platform; the release attaches exactly these three and lists their SHA-256 checksums
+on the release page (there is no separate `SHA256SUMS` file from 3.1 on).
+
+- `separ_3.1.0_amd64.deb`: everything of section 2, plus `/usr/bin/separ-app` (the desktop) and
+  the desktop entry `/usr/share/applications/separ.desktop` (`Name=Separ Desktop`,
+  `Exec=separ-app`). `Depends: python3 (>= 3.12) | python3.12, libwebkit2gtk-4.1-0, libgtk-3-0 |
+  libgtk-3-0t64, libayatana-appindicator3-1`; `Conflicts: separ-app`, `Replaces: separ-app` (the
+  3.0 desktop package). Installed and checked in `ubuntu:24.04`: the post-install step prints
+  `separ: private venv ready in /opt/separ/venv (Python 3.12.3)`, `separ --version` prints
+  `separ 3.1.0`, and every shared library of `separ-app` resolves.
+- `separ-3.1.0-1.x86_64.rpm`: the same files. `Requires: (python3.12 or python3.13 or
+  python3.14), webkit2gtk4.1, gtk3, libappindicator-gtk3`; `Obsoletes: separ-app`. Installed and
+  checked in `fedora:43`. RHEL, Rocky and Alma Linux 9 have no `webkit2gtk4.1` (checked in
+  `rockylinux:9`: only `webkit2gtk3`; `libappindicator-gtk3` only from EPEL), so this package does
+  not install there; use the headless `.rpm` of section 2.
+- `separ-3.1.0-x64-setup.exe` (Windows 10 and 11, x64): installs per user without administrator
+  rights into `%LOCALAPPDATA%\separ-app` (`/S` installs silently, `/D=<dir>` chooses the folder):
+  `separ-app.exe` (the desktop), `separ.exe` (the diagnostic sidecar and CLI) and
+  `uninstall.exe`; a Start menu and a desktop shortcut `separ-app`; an entry under Apps
+  (`separ-app`, version 3.1.0). It sets the user environment variables `OLLAMA_HOST=127.0.0.1:11434`,
+  `OLLAMA_KEEP_ALIVE=5m`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1` and
+  `OLLAMA_NO_CLOUD=1`. It carries the WebView2 runtime and installs it only where it is missing. The
+  sidecar keeps its data in `%LOCALAPPDATA%\Separ`. The setup is not code-signed.
+- The desktop on every platform: a startup screen (artwork, progress bar, current step) until the
+  dashboard is loaded; minimizing or closing the window keeps Separ in the system tray, and the
+  tray menu has **Open Separ**, **Hide Separ** and **Quit Separ**. On GNOME without the
+  AppIndicator extension the icon is not shown; starting Separ again brings the running window
+  back (single instance).
 
 ## 3. Network, privileges, state
 
@@ -666,6 +704,10 @@ separ.service`, `sudo systemctl status separ.service`, `sudo systemctl reload se
 `sudo install -D -m 0644 /usr/share/separ/browser/<template> /etc/firefox/policies/policies.json`,
 `crontab -e`,
 `grep -c '<text>' <file>`, `scp <file> <host>:` and `uname -m`.
+From 3.1 also `sha256sum <file>` (compared with the checksums on the release page),
+`sudo dnf install ./<file>.rpm` (Fedora; the Python dependency is resolved by dnf) and, for a
+headless package on RHEL-family 9, `python3.12 packaging/build_packages.py --rpm` in a checkout of
+the repository (writes `dist/separ-3.1.0-1.x86_64.rpm`).
 
 ### Ollama and Windows desktop
 
@@ -673,5 +715,7 @@ separ.service`, `sudo systemctl status separ.service`, `sudo systemctl reload se
   selects the archive digest from the official release metadata.
 - `sha256sum -c -` verifies the archive against the published digest before it is extracted.
 - `winget install --id Ollama.Ollama -e` installs the exact Windows package.
-- The model runtime binds to loopback port 11434. Windows v3 provides diagnostics and local
-  explanations, with the Windows protection sensors marked inactive in the desktop app.
+- The model runtime binds to loopback port 11434. Windows (3.0 and 3.1) provides diagnostics and
+  local explanations, with the Windows protection sensors marked inactive in the desktop app.
+- Windows desktop install: run `separ-3.1.0-x64-setup.exe`; `separ-3.1.0-x64-setup.exe /S`
+  installs silently (section 2.1).

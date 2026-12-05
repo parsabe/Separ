@@ -620,3 +620,69 @@ publishability step, and with it the release job, still fails; see the round 2 s
    from `origin/master` (`--published-ref`); findings in commits already on `origin/master` (the
    four of 558ef68) are reported as "already published, not failing", like identities. Without that
    ref every commit counts as new. CI fetches `origin/master` if the checkout lacks it.
+
+## v3.0: desktop and local explain-only assistant (2026-12-05)
+
+Phases V3-0 to V3-8 of CLAUDE.md Part D (commits ff3c969 to 6c858bb): reading notes and the local
+API inventory ([v3-reading-notes.md](v3-reading-notes.md), [api.md](api.md)); the cyan/slate
+design tokens with the WCAG AA contrast checker (A84); the Tauri 2 desktop with Overview,
+monitoring, protection, assistant and system pages in English and German; the local model runtime,
+signed catalog and benchmark (A85, A87, A88); explain-only chat and deterministic command previews
+(A89); the Windows desktop with an unprivileged diagnostic sidecar and inactive sensors (A86). The
+detection core, its rules and weights were not changed; the evaluation stays at tag `v2.4`.
+
+## v3.1: single installers, startup screen and tray (2026-12-05)
+
+Owner request: one installer file per platform (Windows `.exe`, `.deb`, `.rpm`, nothing else), a
+startup screen with the Separ artwork and a loading bar, minimize to tray on every OS, then version
+3.1 everywhere with the documentation brought up to date. Decisions A90 and A91.
+
+1. **One version.** `src/refmon/__init__.py`, `app/package.json`, `Cargo.toml` and
+   `tauri.conf.json` are 3.1.0; `tests/test_packaging.py::test_one_version_everywhere` checks all
+   of them. `documentation/numbers.tex` is regenerated (only `\Version` changes; every evaluation
+   number comes from the committed v2.4 data and is unchanged).
+2. **Installers (A90).** `separ_3.1.0_amd64.deb`, `separ-3.1.0-1.x86_64.rpm` and
+   `separ-3.1.0-x64-setup.exe`. The Linux binary is compiled once in an Ubuntu 22.04 container
+   (glibc 2.35) and packaged twice (`build_packages.py --desktop deb rpm --desktop-binary`); the
+   `.rpm` no longer carries the build host's dist tag. The Windows setup is cross-built on Linux
+   with `cargo-xwin` and NSIS (the header `Win\RestartManager.nsh` needs NSIS 3.09 or newer); its
+   sidecar is built with PyInstaller under a Windows Python in Wine. CI builds the same way
+   (`desktop-packages` on ubuntu-22.04 and windows-latest), installs the files in ubuntu:24.04,
+   debian:13 and fedora:43 (`desktop-install-test`), and a tag `v3.1` publishes exactly the three
+   installers with their checksums in the release notes.
+3. **Startup screen and tray (A91).** `index.html` paints the screen before the script loads (no
+   white flash; the window background is `#050607`), `Startup.tsx` takes it over and eases the bar
+   through the steps; a 1600×900 copy of `Separ.png` (193 kB) replaces the 3 MB original in the
+   bundle. Minimize and close hide to the tray on Windows, Linux and macOS.
+4. **Windows sidecar fix.** Run under a Windows Python, the 3.0 sidecar stopped at start:
+   `LiveBarrier` runs the rootkit scan and `RootkitScanner.scan` called `os.getuid()`, which
+   Windows does not have. `_own_uid()` returns -1 there; with no `/proc` every view reports
+   `unavailable` (missing information never generates evidence). Test:
+   `tests/test_rootkit_coverage.py::test_a_host_without_posix_uids_scans_without_crashing` (fails
+   without the fix). After it, `GET /api/state` answers 200 with `os_platform: win32` and
+   `windows_sensors: not_available`.
+
+**Checks.** Full suite: 2643 passed, 5 skipped, 1 xfailed, 1 failed. The failure is a new
+Hypothesis example for `tests/test_expected_cost.py::test_the_boundaries_are_where_the_cheapest_action_changes`
+(costs 256/769/0.0117, hold catch rate 6.1e-5): the hold and block boundaries almost coincide and
+the test's step of 1e-6 lands on a floating-point tie between ALLOW and HOLD. It is in the proposed
+expected-cost rule (A82, off until approved), whose code v3.1 does not touch; left for the owner. An
+earlier run had one HTTP timeout under build load that passed on rerun. Ruff and the publishability
+content scan are clean; `scripts/it_facts.py --check` passes; `npm run build`, vitest and the
+Playwright startup test pass; the paper and both guides build (13 to 14 pages). The `.deb`
+installs in ubuntu:24.04 (private venv, `separ --version` prints 3.1.0, every library of
+`separ-app` resolves),
+and the installed app was started under Xvfb: startup screen, then the dashboard. The `.rpm`
+installs in fedora:43 (its own scriptlet and venv succeed; dependency packages that chown files to
+system users fail only in the rootless test container). The Windows setup installs silently under
+Wine into `%LOCALAPPDATA%\separ-app` (`separ-app.exe`, `separ.exe`, uninstaller, Start menu and
+desktop shortcuts, an Apps entry with version 3.1.0, the five OLLAMA user variables) when WebView2
+is present.
+
+**Not verified here.** The frozen Windows executables were not run: Wine 9 cannot load any
+PyInstaller-built Python 3.12 program (a one-line test program fails the same way), and no Windows
+machine was available; the sidecar's code path was run under a Windows Python instead. The tray
+icon was not seen (the test container has no tray host; without one the app logs a warning and
+keeps running). The setup `.exe` is not code-signed. RHEL, Rocky and Alma 9 have no
+`webkit2gtk4.1`, so the desktop `.rpm` does not install there (checked in rockylinux:9); servers on
+them use the headless package.

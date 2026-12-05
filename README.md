@@ -2,8 +2,8 @@
 
 ![Separ — The Fire Shield Against Network Attacks](Separ.png)
 
-[![Desktop v3](https://img.shields.io/badge/Desktop-v3-0E7490)](app/)
-[![Headless core 2.4](https://img.shields.io/badge/Core-2.4-475569)](docs/v2.4-evaluation.md)
+[![Version 3.1](https://img.shields.io/badge/Version-3.1-0E7490)](#whats-new-in-31)
+[![Evaluated core v2.4](https://img.shields.io/badge/Evaluated%20core-v2.4-475569)](docs/v2.4-evaluation.md)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-0E7490)](https://www.python.org/)
 [![GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-475569)](LICENSE)
 
@@ -12,7 +12,7 @@ three questions: where the input came from, whether the process broke its role c
 and what effect the action could have. The daemon evaluates those questions under
 signed policy and fingerprints raw command text before writing telemetry.
 
-[Install and configure](#-installation--quick-start) · [Local assistant](#ai-assistant-local-explain-only) · [API](docs/api.md) · [Paper](documentation/main.pdf) · [IT guide](it-service-desk/guide.pdf) ([Deutsch](it-service-desk/guide-de.pdf))
+[Download and install](#-installation--quick-start) · [Local assistant](#ai-assistant-local-explain-only) · [API](docs/api.md) · [Paper](documentation/main.pdf) · [IT guide](it-service-desk/guide.pdf) ([Deutsch](it-service-desk/guide-de.pdf))
 
 ## Separ Desktop
 
@@ -32,19 +32,38 @@ fonts, charts, and both themes for offline use.
 The screenshots show synthetic demonstration data. Exports contain pseudonymised verdicts
 and support CSV and the system Print / Save PDF dialog.
 
-| Platform | Desktop package | Protection |
+| Platform | Installer (one file) | Protection |
 |---|---|---|
-| Debian and Ubuntu | `separ_3.0.0_amd64.deb` | Linux daemon with configured sensors |
-| Fedora and compatible RPM distributions | `separ-3.0.0-1.x86_64.rpm` | Linux daemon with configured sensors |
-| Windows | `separ-3.0.0-x64-setup.exe` | Diagnostic sidecar, local chat and read-only Linux dashboards. Windows sensors are inactive in v3. |
+| Debian 13 and Ubuntu 24.04 or newer | `separ_3.1.0_amd64.deb` | Linux daemon with configured sensors |
+| Fedora 39 or newer | `separ-3.1.0-1.x86_64.rpm` | Linux daemon with configured sensors |
+| Windows 10 and 11 (x64) | `separ-3.1.0-x64-setup.exe` | Diagnostic sidecar, local chat and read-only Linux dashboards. Windows sensors are inactive in 3.1. |
 
-The Linux desktop installers include the dashboard, CLI, and daemon. When Separ opens, the
-startup screen shows its progress as it connects and loads the dashboard. Use the tray button
-to keep the app running in the background. The tray menu can reopen the dashboard or quit Separ.
-On Linux, the desktop environment must expose a system tray.
+Each Linux installer holds the dashboard, the CLI and the daemon. When Separ opens, the
+startup screen shows the Separ artwork and a progress bar while it connects and loads the
+dashboard. Minimizing or closing the window, or the tray button in the top bar, keeps Separ
+running in the system tray on Windows, Linux and macOS. Click the tray icon or use its menu to
+reopen the dashboard; choose **Quit Separ** there to exit. On Linux, the desktop environment must
+expose a system tray (GNOME needs the AppIndicator extension).
 
 For a remote read-only dashboard, forward the daemon's loopback port using SSH and use its scoped
 `dashboard.token`. See [the dashboard API and token scope](docs/api.md#read-only-dashboard).
+
+### What's new in 3.1
+
+- **One installer per platform.** A `.deb`, an `.rpm` and a Windows setup `.exe`, each a single
+  file. The Linux packages carry the core, the daemon and the desktop (they replace the separate
+  `separ-app` package and the AppImage of 3.0); the Windows setup carries the desktop, the
+  diagnostic sidecar and the WebView2 runtime, so it installs offline.
+- **Startup screen.** The Separ artwork, an animated progress bar and the current step (finding
+  the local service, reading preferences, loading the dashboard) appear the moment the window
+  opens, then fade into the dashboard.
+- **System tray on every platform.** Minimizing or closing the window keeps Separ running in the
+  tray; **Quit Separ** in the tray menu exits ([A90, A91](docs/design-decisions.md)).
+- **Windows sidecar fix.** The 3.0 Windows sidecar stopped at start (`os.getuid` does not exist on
+  Windows); it now serves the dashboard and reports the Linux-only scanners as unavailable.
+- **One version.** `separ --version`, the desktop and the installers are all 3.1.0. The detection
+  rules, weights and evaluation (tag `v2.4`, seed 335384967) are unchanged; `make reproduce` gives
+  the committed rows.
 
 ## ⚙️ How It Works: The Six-Stage Pipeline
 
@@ -139,57 +158,137 @@ Separ Rootkit & Stealth Scanner
 
 ## 🚀 Installation & Quick Start
 
-### Option A: Native Linux Packages from GitHub Releases (Recommended)
-Separ needs **Python 3.12+** and pydantic 2. The packages carry their own pinned wheels and install
-them into a private venv (`/opt/separ/venv`) without internet access; they never use the
-distribution's `python3-pydantic` (1.x on Ubuntu 24.04 and Debian 12). Every version tag is built by
-CI, install-tested in `ubuntu:24.04`, `debian:13` and `rockylinux:9`, and attached with a
-`SHA256SUMS` file to its release on
-[github.com/parsabe/Separ/releases](https://github.com/parsabe/Separ/releases):
+### 1. Download
+
+Every release has exactly one installer per platform. Download it from the
+[Releases page](https://github.com/parsabe/Separ/releases) (latest:
+[v3.1](https://github.com/parsabe/Separ/releases/tag/v3.1)):
+
+| Platform | File | Size | SHA-256 |
+|---|---|---|---|
+| Windows 10 / 11 (x64) | [`separ-3.1.0-x64-setup.exe`](https://github.com/parsabe/Separ/releases/download/v3.1/separ-3.1.0-x64-setup.exe) | 302 MB | `70df3bb9b0aa5d996d124d2d9fca08c034a7968572c957c7877f9632fb276557` |
+| Ubuntu 24.04+ / Debian 13 | [`separ_3.1.0_amd64.deb`](https://github.com/parsabe/Separ/releases/download/v3.1/separ_3.1.0_amd64.deb) | 22 MB | `8d8e886b354030e00a07482497a49e1441490ae239490759412089f2a262d357` |
+| Fedora 39+ | [`separ-3.1.0-1.x86_64.rpm`](https://github.com/parsabe/Separ/releases/download/v3.1/separ-3.1.0-1.x86_64.rpm) | 21 MB | `7c765fc55b235f12e8de8fdfc284ece5e15bc06a68d482af8ab4a3439af35d55` |
+
+Check the download before installing; the printed value must equal the table:
 ```bash
-V=2.4                                     # the release tag; the packages are version 2.4.0
-BASE=https://github.com/parsabe/Separ/releases/download/v$V
-curl -fLO "$BASE/SHA256SUMS"
-
-# Debian 13 / Ubuntu 24.04 (Python 3.13 / 3.12)
-curl -fLO "$BASE/separ_${V}.0_amd64.deb"
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install "./separ_${V}.0_amd64.deb"
-
-# Rocky / Alma / RHEL 9 (needs python3.12 from AppStream) and Fedora
-curl -fLO "$BASE/separ-${V}.0-1.x86_64.rpm"
-sha256sum --ignore-missing -c SHA256SUMS
-sudo dnf install python3.12 "./separ-${V}.0-1.x86_64.rpm"
+sha256sum separ_3.1.0_amd64.deb                  # Linux
 ```
-Debian 12 is not supported (its Python is 3.11). To build the packages yourself (arm64 too):
-`python3.12 packaging/build_packages.py --all --arch amd64` (or `--arch arm64`) writes them to
-`dist/` (~17 MB each); packages are built, never committed.
-
-### Install Separ Desktop
-
-Use the single installer for your platform. The Linux packages include the core and desktop
-application. Use `separ setup` to configure the Linux daemon before enabling protection.
-[Release downloads](https://github.com/parsabe/Separ/releases)
-
-```bash
-# Debian or Ubuntu
-sudo apt install ./separ_3.0.0_amd64.deb
-
-# Fedora
-sudo dnf install ./separ-3.0.0-1.x86_64.rpm
+```powershell
+Get-FileHash .\separ-3.1.0-x64-setup.exe          # Windows PowerShell (SHA256 by default)
 ```
 
-On Windows, run `separ-3.0.0-x64-setup.exe` and launch Separ from the Start menu.
-The setup executable includes WebView2 for installations that need it.
+The Linux packages contain the core, the daemon, the CLI and the desktop; the Windows setup
+contains the desktop, the diagnostic sidecar and the WebView2 runtime. These exact files were
+install-tested on Ubuntu 24.04, Fedora 43 and with a silent Windows install.
 
-To build the Linux installers from a checkout with the native prerequisites installed:
+### 2. Install
 
+#### Windows 10 and 11
+1. Double-click `separ-3.1.0-x64-setup.exe`. It installs for your user only, needs no
+   administrator rights and goes to `%LOCALAPPDATA%\separ-app`.
+2. The setup is not code-signed yet: if SmartScreen says *Windows protected your PC*, choose
+   **More info → Run anyway**.
+3. Start **separ-app** from the Start menu or the desktop shortcut. Start it normally, not with
+   *Run as administrator* (it refuses to run elevated).
+
+Silent install for IT (no dialogs; `/D=` must come last):
+```powershell
+.\separ-3.1.0-x64-setup.exe /S
+.\separ-3.1.0-x64-setup.exe /S /D=C:\Tools\Separ
+```
+On Windows, Separ 3.1 explains verdicts, checks commands in dry-run mode, runs the local
+assistant and shows read-only Linux dashboards; the Windows protection sensors are not available
+yet (*Sensors & Health* says so).
+
+#### Ubuntu 24.04+ and Debian 13
+The package needs Python 3.12 or newer (Ubuntu 24.04 has 3.12, Debian 13 has 3.13); its own
+pinned Python dependencies are installed into a private venv (`/opt/separ/venv`) without internet
+access, never the distribution's `python3-pydantic`.
+```bash
+curl -fLO https://github.com/parsabe/Separ/releases/download/v3.1/separ_3.1.0_amd64.deb
+sha256sum separ_3.1.0_amd64.deb
+sudo apt install ./separ_3.1.0_amd64.deb
+separ --version                                  # separ 3.1.0
+```
+
+#### Fedora 39 and newer
+```bash
+curl -fLO https://github.com/parsabe/Separ/releases/download/v3.1/separ-3.1.0-1.x86_64.rpm
+sha256sum separ-3.1.0-1.x86_64.rpm
+sudo dnf install ./separ-3.1.0-1.x86_64.rpm
+separ --version                                  # separ 3.1.0
+```
+
+#### RHEL, Rocky and Alma Linux 9 (servers)
+These systems lack `webkit2gtk4.1`, which the desktop needs, so the release `.rpm` does not
+install there. Build the headless package (core and daemon, no desktop) from a checkout:
+```bash
+git clone https://github.com/parsabe/Separ.git && cd Separ
+python3.12 packaging/build_packages.py --rpm     # writes dist/separ-3.1.0-1.x86_64.rpm
+sudo dnf install python3.12 ./dist/separ-3.1.0-1.x86_64.rpm
+```
+Debian 12 and Ubuntu 22.04 are not supported (Python 3.11 / 3.10). Headless `.deb` packages and
+arm64 builds come from the same script: `python3.12 packaging/build_packages.py --all --arch arm64`.
+
+### 3. First start (Linux)
+
+The daemon refuses to start without a signed policy, so create one first (details in
+[Configure & Launch](#configure--launch)):
+```bash
+separ setup --laptop            # your own machine: per-user policy in ~/.config/separ/
+separ gui                       # starts your daemon and opens the desktop
+```
+For a server or an IT-managed machine, sign the policy as root and run the system service:
+`sudo separ setup --server --mode observe --campus-cidr <campus/16>`, then
+`sudo systemctl enable --now separ.service`. **Separ Desktop** in the applications menu opens
+the dashboard for a daemon that is already running.
+
+When the desktop opens, a startup screen with the Separ artwork and a progress bar shows each
+step until the dashboard is loaded. Minimizing or closing the window keeps Separ in the system
+tray; the tray menu has **Open Separ**, **Hide Separ** and **Quit Separ**.
+
+### 4. Update and uninstall
+
+| | Update to a newer release | Uninstall |
+|---|---|---|
+| Windows | run the new setup; it replaces the old version | Settings → Apps → **separ-app** → Uninstall |
+| Ubuntu / Debian | `sudo apt install ./separ_<version>_amd64.deb` | `sudo apt remove separ` |
+| Fedora | `sudo dnf install ./separ-<version>-1.x86_64.rpm` | `sudo dnf remove separ` |
+
+Coming from 3.0: the 3.1 packages replace the separate `separ-app` package automatically, and
+the 3.0 AppImage can simply be deleted. Your signed policy, keys and logs are kept on update and
+on removal (`/etc/separ`, `~/.config/separ`, `/var/lib/separ`); the package removes only its
+private venv.
+
+### 5. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| No tray icon on GNOME, and the window is gone after closing | Separ is still running: start it again from the menu (or `separ-app`) and the running window comes back. For a visible tray icon: Ubuntu enables it by default; on Fedora install `gnome-shell-extension-appindicator`, enable it and log in again. |
+| The dashboard says *Daemon offline* | Start the daemon: `separ gui` (per user) or `sudo systemctl enable --now separ.service`; `separ health` tells you which is running. |
+| `separ: needs Python 3.12, 3.13 or 3.14` during install | Your distribution is too old (Debian 12, Ubuntu 22.04); on RHEL 9 install `python3.12` first. |
+| `separ-app: refusing to run as root` | Start the desktop as your normal user; only `separ serve --enforce` runs as root. |
+| Windows: the app closes right after starting | It was started *as administrator*; start it normally from the Start menu. |
+| Windows: *Windows protected your PC* | The setup is not code-signed yet: **More info → Run anyway**. |
+
+### Build the installers yourself
+
+The release installers are built like this from a checkout (Python 3.12, Node 22, Rust):
 ```bash
 npm --prefix app ci
-python3.12 packaging/build_packages.py --desktop deb rpm
+python3.12 packaging/build_packages.py --desktop deb rpm   # Linux: one .deb and one .rpm
+python packaging/build_packages.py --desktop nsis          # Windows: the setup .exe
 ```
+The results are written to `dist/installers/`. The Linux binary can also be compiled elsewhere
+(for example in an Ubuntu 22.04 container, so the packages run on every distribution with glibc
+2.35 or newer) and packaged with `--desktop-binary path/to/separ-app`. The Windows installer can
+be cross-built on Linux: build the sidecar with `packaging/build_windows_sidecar.py` under a
+Windows Python (for example Wine), then run `npm --prefix app run tauri build -- --runner
+cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis` with `cargo-xwin`, NSIS 3.09 or newer,
+LLVM and LLD. Packages are built, never committed.
 
-### Option B: POSIX Installer Script (`install.sh`)
+### Alternative: POSIX Installer Script (`install.sh`)
 Builds the same private venv from a wheel directory (`dist/wheels-<arch>`, made once with
 `python3.12 packaging/build_packages.py --wheels-only`); no internet at install time.
 ```bash

@@ -44,7 +44,7 @@
   \textbf{Parsa Besharat}\\
   \href{mailto:parsa@parsabe.com}{\faEnvelope\ \texttt{parsa@parsabe.com}} \quad|\quad
   \href{https://github.com/parsabe/Separ}{\faGithub\ \texttt{github.com/parsabe/Separ}}\\
-  \small Individual research project; version \Version{} (tag \texttt{\EvalTag}), November 2026
+  \small Individual research project; version \Version{} (evaluation tag \texttt{\EvalTag}), December 2026
 }
 \date{}
 
@@ -102,7 +102,9 @@ dangerous action such as fetching code, hiding, persisting or reading credential
 vulnerability can be exploited in unknown ways, but what the attacker does next must still be done
 by some process, and that tends to break the process's role contract.
 
-This paper describes version \Version{} as implemented, and evaluates it honestly. Its
+This paper describes version \Version{} as implemented, and evaluates it honestly. Its detection
+rules and weights are those of the evaluated tag \texttt{\EvalTag}; versions 3.0 and 3.1 added the
+desktop, the local assistant and the installers without changing a decision. Its
 contributions are: (i)~a pipeline that combines decaying provenance labels, signed role contracts
 and predicted effects into an explainable verdict before a mediated command runs
 (\S\ref{sec:design}); (ii)~an evidence calculus with stated assumptions and a contract gate
@@ -366,10 +368,12 @@ private virtual environment without internet access are included. The code, the 
 the scripts that produce every number and figure of this paper are in the repository.
 
 \subsection{Setup, Standalone GUI, and Packaging}
-The optional desktop dashboard uses Tauri~2~\citep{tauri2} with a bundled React client
-and communicates over the authenticated loopback API. Linux desktop bundles target Debian,
-RPM and AppImage. Windows bundles use MSI and NSIS with an unprivileged Python diagnostic
-sidecar. Linux enforcement belongs to the daemon; the desktop process never holds the
+The desktop dashboard uses Tauri~2~\citep{tauri2} with a bundled React client
+and communicates over the authenticated loopback API. Each platform has one installer: a Debian
+and an RPM package that carry the core, the daemon and the desktop, and an NSIS setup program
+for Windows that carries the desktop, an unprivileged Python diagnostic sidecar and the WebView2
+runtime. Minimizing or closing the window keeps the dashboard running in the system tray.
+Linux enforcement belongs to the daemon; the desktop process never holds the
 administrator's private key. Windows displays inactive protection and offers local
 explanations, dry-run checks and a read-only Linux dashboard through a local tunnel.
 
@@ -648,7 +652,7 @@ truthful \texttt{new\_file} in the web root with persistence defined for modifie
 (F15), implied network destinations of common tools (F16), and an early full PID sweep in the
 daemon (F17). (4)~A pilot in observe mode that measures how often real pastes would be held or
 blocked, per user and week, against targets fixed in advance. (5)~TPM-backed keys for the device
-and the policy. (6)~Windows sensors in v3.1, broader assistant language coverage,
+and the policy. (6)~Windows sensors, broader assistant language coverage,
 and repeated model evaluation when pinned versions change.
 
 % ============================================================================

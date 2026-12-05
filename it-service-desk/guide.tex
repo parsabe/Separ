@@ -1,10 +1,10 @@
 \documentclass[11pt,a4paper]{article}
 \input{style.tex}
 
-\title{\Large\bfseries Separ v2.4 on TU Bergakademie Freiberg Linux machines\\[4pt]
+\title{\Large\bfseries Separ 3.1 on TU Bergakademie Freiberg Linux machines\\[4pt]
 \large Guide for the IT security officer, URZ administrators and the data protection officer}
 \author{Parsa Besharat (student research project)\\ \contact \quad|\quad \repo}
-\date{November 2026 \quad|\quad applies to Separ 2.4.0}
+\date{December 2026 \quad|\quad applies to Separ 3.1.0}
 
 \begin{document}
 \maketitle
@@ -14,7 +14,8 @@
 decision-makers. Sections~\ref{sec:does}--\ref{sec:approvals} explain what Separ does and which
 approvals are needed. Sections~\ref{sec:req}--\ref{sec:pilot} are for the administrators who run
 the pilot. Every command and option in this guide is taken from \texttt{docs/it-facts.md} in the
-repository, which records the exact help text of Separ 2.4.0. Network ranges, names and addresses
+repository, which records the exact help text of Separ 3.1.0 (unchanged since 2.4.0). Network
+ranges, names and addresses
 in examples are placeholders such as \texttt{<your campus range>}.
 \end{callout}
 
@@ -25,7 +26,8 @@ in examples are placeholders such as \texttt{<your campus range>}.
 \section{Summary for decision-makers}
 \label{sec:summary}
 
-\paragraph{What Separ is.} A student research project (version 2.4.0) that looks at actions on a
+\paragraph{What Separ is.} A student research project (version 3.1.0; its detection core is the
+one evaluated as version 2.4) that looks at actions on a
 Linux machine and asks three questions: did the input come from outside (a web page, a mail, a
 download, an AI agent's input, a request to a web service)? Is the program doing something its
 role never does (a web server starting a shell)? Does it try something dangerous (download and run
@@ -185,7 +187,7 @@ decoy proposals (only with decoys) & address of an outside / inside source & cle
 
 \begin{warnbox}
 \textbf{Log permissions.} The system service creates its logs with the default umask in
-\cmd{/var/lib/separ} (mode 0755), so in Separ 2.4.0 \textbf{every local user can read them}. Before
+\cmd{/var/lib/separ} (mode 0755), so in Separ 3.1.0 \textbf{every local user can read them}. Before
 the pilot, restrict them with a drop-in: \cmd{sudo systemctl edit separ}, add the two lines
 \cmd{[Service]} and \cmd{UMask=0077}, then \cmd{sudo systemctl restart separ} (files created
 earlier keep their mode). The logs are not rotated by Separ; delete or archive them at the end of
@@ -201,8 +203,8 @@ users' account names; give dashboard access only to the persons named in the app
 \label{sec:req}
 \begin{itemize}
   \item Linux on x86\_64 (\cmd{uname -m} shows \cmd{x86\_64}) with systemd; Ubuntu 24.04, Debian 13,
-    or an RHEL-family 9 system with Python 3.12 (installed with the package, see
-    Section~\ref{sec:install}). Debian 12 is not supported (Python 3.11).
+    Fedora 39 or newer, or an RHEL-family 9 system with Python 3.12 (the package without the
+    desktop, see Section~\ref{sec:install}). Debian 12 is not supported (Python 3.11).
   \item Root once, to install the package and the signed policy.
   \item No internet access at install time (the package carries its Python dependencies), no
     incoming network: the daemon listens on \cmd{127.0.0.1} only (port 8765 by default).
@@ -239,33 +241,41 @@ machine with the one you signed, and report the incident to the IT security offi
 % ============================================================================
 \section{Installation}
 \label{sec:install}
-Download the package and \cmd{SHA256SUMS} of the release from \releases, verify, install:
+Version 3.1 has one installer per platform; the release at \releases{} attaches exactly three
+files and lists their SHA-256 checksums on the release page. Compare the checksum, then install:
 \begin{lstlisting}
-BASE=https://github.com/parsabe/Separ/releases/download/v2.4
-curl -fLO $BASE/SHA256SUMS
+BASE=https://github.com/parsabe/Separ/releases/download/v3.1
 # Ubuntu 24.04 / Debian 13
-curl -fLO $BASE/separ_2.4.0_amd64.deb
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./separ_2.4.0_amd64.deb
-# RHEL-family 9
-curl -fLO $BASE/separ-2.4.0-1.x86_64.rpm
-sha256sum --ignore-missing -c SHA256SUMS
-sudo dnf install python3.12 ./separ-2.4.0-1.x86_64.rpm
+curl -fLO $BASE/separ_3.1.0_amd64.deb
+sha256sum separ_3.1.0_amd64.deb     # compare with the release page
+sudo apt install ./separ_3.1.0_amd64.deb
+# Fedora
+curl -fLO $BASE/separ-3.1.0-1.x86_64.rpm
+sha256sum separ-3.1.0-1.x86_64.rpm
+sudo dnf install ./separ-3.1.0-1.x86_64.rpm
 \end{lstlisting}
-The release is built and install-tested on Ubuntu 24.04, Debian 13 and Rocky Linux 9 by the
-project's CI \todo{confirm that the release v2.4 has been published with its packages}.
+These packages contain the core, the daemon and the desktop. \textbf{RHEL, Rocky and Alma Linux 9}
+lack the desktop's \cmd{webkit2gtk4.1}, so servers on them use the headless package without the
+desktop, built from a checkout of the repository:
+\begin{lstlisting}
+python3.12 packaging/build_packages.py --rpm    # writes dist/separ-3.1.0-1.x86_64.rpm
+sudo dnf install python3.12 ./dist/separ-3.1.0-1.x86_64.rpm
+\end{lstlisting}
+The installers are built and install-tested on Ubuntu 24.04, Debian 13 and Fedora 43 by the
+project's CI \todo{confirm that the release v3.1 has been published with its installers}.
 
 \paragraph{Where the files go.} \cmd{/usr/bin/separ}; a private Python environment in
 \cmd{/opt/separ/venv} built from the wheels in \cmd{/opt/separ/wheels}; templates in
 \cmd{/etc/separ/} (\cmd{ingest.yaml}, examples, \cmd{mappings/}); the system unit
 \cmd{/usr/lib/systemd/system/separ.service} and the per-user unit
 \cmd{/usr/lib/systemd/user/separ-user.service}, neither enabled; the browser extension and its
-policy templates in \cmd{/usr/share/separ/}. \textbf{No policy and no key are installed.} State and
+policy templates in \cmd{/usr/share/separ/}; except in the headless package, the desktop
+\cmd{/usr/bin/separ-app}. \textbf{No policy and no key are installed.} State and
 logs go to \cmd{/var/lib/separ}.
 
 \paragraph{Check.}
 \begin{lstlisting}
-separ --version            # separ 2.4.0
+separ --version            # separ 3.1.0
 separ health --json        # "not_running" (exit code 1) until the service is started
 \end{lstlisting}
 
@@ -327,8 +337,11 @@ they ran at that time); and whether it was a false alarm. Note also the CPU and 
 \cmd{separ} process and the size of \cmd{/var/lib/separ/logs}.
 
 \paragraph{The dashboard.}
-Install the optional Separ Desktop package and run \cmd{separ gui} as the signed-in user.
-The Overview gives protection mode, health and a timeline. Open a story to see its
+The desktop is part of the 3.1 packages: run \cmd{separ gui} as the signed-in user (or start
+\emph{Separ Desktop} from the applications menu). A startup screen shows its progress until the
+dashboard is loaded. Minimizing or closing the window keeps Separ running in the system tray; use
+\emph{Open Separ} or \emph{Quit Separ} in the tray menu (GNOME needs the AppIndicator extension
+for a tray). The Overview gives protection mode, health and a timeline. Open a story to see its
 Origin, Contract and Effect evidence. The browser dashboard opens when the desktop
 executable is unavailable. To observe a remote Linux system daemon, forward its loopback
 port over SSH and use its scoped \cmd{dashboard.token} in the read-only desktop connection.
@@ -387,8 +400,9 @@ profile keeps one loaded model and one parallel request. A server can apply
 \cmd{profile-server/separ-server.conf} for two resident models and four parallel requests.
 
 On Windows, run \cmd{winget install --id Ollama.Ollama -e} from PowerShell and restart Ollama
-after changing the user environment variables. The Separ MSI and EXE installers provide
-the desktop tools. Sensors \& Health displays \emph{Windows sensors: not yet available,
+after changing the user environment variables. The Windows setup
+\cmd{separ-3.1.0-x64-setup.exe} installs the desktop and its diagnostic sidecar for the current
+user, without administrator rights, and sets those variables. Sensors \& Health displays \emph{Windows sensors: not yet available,
 protection inactive}.
 
 \subsection{Choose and verify a local model}

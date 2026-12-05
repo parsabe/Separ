@@ -70,8 +70,19 @@ def test_packages_never_depend_on_distribution_python_libraries():
 
 
 def test_one_version_everywhere(capsys):
+    """v3.1: the core, the desktop app and every installer carry one version."""
+    import json
+    import tomllib
+
     builder = _builder()
-    assert refmon.__version__ == builder.VERSION
+    assert refmon.__version__ == builder.VERSION == builder.DESKTOP_VERSION
+    app = ROOT / "app"
+    assert json.loads((app / "package.json").read_text())["version"] == refmon.__version__
+    assert json.loads((app / "package-lock.json").read_text())["version"] == refmon.__version__
+    tauri = json.loads((app / "src-tauri" / "tauri.conf.json").read_text())
+    assert tauri["version"] == refmon.__version__
+    cargo = tomllib.loads((app / "src-tauri" / "Cargo.toml").read_text())
+    assert cargo["package"]["version"] == refmon.__version__
     try:
         cli_main(["--version"])
     except SystemExit as exc:

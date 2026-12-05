@@ -629,3 +629,4 @@ and the proposed clipboard cap. The v3 decisions use A84 onward.
 | V3-6 | Local model experiment | Real laptop and GPU server runs produce the matrix, report, and signed recommendation file. |
 | V3-7 | Windows desktop installers | The Windows MSI and NSIS install, and the dashboard identifies inactive sensors. |
 | V3-8 | Paper, guide and repository documentation | PDFs build, benchmarks point to measured result files, and the complete test suite passes. |
+| V3.1 | One installer per platform (`.deb`, `.rpm`, Windows setup `.exe`), startup screen, system tray, version 3.1.0 everywhere (A90, A91) | Each installer installs and starts the desktop; minimize and close keep Separ in the tray; the core, desktop, installers and documentation name 3.1.0. |

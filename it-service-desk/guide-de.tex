@@ -2,11 +2,11 @@
 \usepackage[ngerman]{babel}
 \input{style.tex}
 
-\title{\Large\bfseries Separ v2.4 auf Linux-Rechnern der TU Bergakademie Freiberg\\[4pt]
+\title{\Large\bfseries Separ 3.1 auf Linux-Rechnern der TU Bergakademie Freiberg\\[4pt]
 \large Leitfaden für den IT-Sicherheitsbeauftragten, die Administratorinnen und Administratoren des
 URZ und den Datenschutzbeauftragten}
 \author{Parsa Besharat (studentisches Forschungsprojekt)\\ \contact \quad|\quad \repo}
-\date{November 2026 \quad|\quad gilt für Separ 2.4.0}
+\date{Dezember 2026 \quad|\quad gilt für Separ 3.1.0}
 
 \begin{document}
 \maketitle
@@ -18,7 +18,7 @@ erklären, was Separ tut und welche Freigaben nötig sind. Die
 Abschnitte~\ref{sec:req}--\ref{sec:pilot} richten sich an die Administratorinnen und
 Administratoren, die den Pilotbetrieb durchführen. Jeder Befehl und jede Option in diesem
 Leitfaden stammt aus \texttt{docs/it-facts.md} im Repository, das die genauen Hilfetexte von
-Separ 2.4.0 festhält. Netzbereiche, Namen und Adressen in Beispielen sind Platzhalter wie
+Separ 3.1.0 festhält (unverändert seit 2.4.0). Netzbereiche, Namen und Adressen in Beispielen sind Platzhalter wie
 \texttt{<your campus range>}. Meldungen und Befehlsausgaben von Separ sind englisch und werden
 hier im Original wiedergegeben.
 \end{callout}
@@ -30,7 +30,8 @@ hier im Original wiedergegeben.
 \section{Zusammenfassung für Entscheidungsträger}
 \label{sec:summary}
 
-\paragraph{Was Separ ist.} Ein studentisches Forschungsprojekt (Version 2.4.0), das Vorgänge auf
+\paragraph{Was Separ ist.} Ein studentisches Forschungsprojekt (Version 3.1.0; der Erkennungskern
+ist der als Version 2.4 evaluierte), das Vorgänge auf
 einem Linux-Rechner betrachtet und drei Fragen stellt: Kam die Eingabe von außen (eine Webseite,
 eine E-Mail, ein Download, die Eingabe eines KI-Agenten, eine Anfrage an einen Webdienst)? Tut das
 Programm etwas, das seine Rolle nie tut (ein Webserver startet eine Shell)? Versucht es etwas
@@ -211,7 +212,7 @@ Köder-Vorschläge (nur mit Ködern) & Adresse einer externen / internen Quelle 
 
 \begin{warnbox}
 \textbf{Rechte der Protokolldateien.} Der Systemdienst legt seine Protokolle mit der
-Standard-umask in \cmd{/var/lib/separ} (Modus 0755) an, daher können in Separ 2.4.0
+Standard-umask in \cmd{/var/lib/separ} (Modus 0755) an, daher können in Separ 3.1.0
 \textbf{alle lokalen Benutzer sie lesen}. Schränken Sie dies vor dem Pilotbetrieb mit einer
 Drop-in-Datei ein: \cmd{sudo systemctl edit separ}, die beiden Zeilen \cmd{[Service]} und
 \cmd{UMask=0077} hinzufügen, dann \cmd{sudo systemctl restart separ} (bereits angelegte Dateien
@@ -229,8 +230,8 @@ genannten Personen.
 \label{sec:req}
 \begin{itemize}
   \item Linux auf x86\_64 (\cmd{uname -m} zeigt \cmd{x86\_64}) mit systemd; Ubuntu 24.04,
-    Debian 13 oder ein System der RHEL-Familie 9 mit Python 3.12 (wird mit dem Paket installiert,
-    siehe Abschnitt~\ref{sec:install}). Debian 12 wird nicht unterstützt (Python 3.11).
+    Debian 13, Fedora 39 oder neuer oder ein System der RHEL-Familie 9 mit Python 3.12 (das Paket
+    ohne Desktop, siehe Abschnitt~\ref{sec:install}). Debian 12 wird nicht unterstützt (Python 3.11).
   \item Einmalig root-Rechte, um das Paket und die signierte Richtlinie zu installieren.
   \item Kein Internetzugang bei der Installation nötig (das Paket enthält seine
     Python"=Abhängigkeiten), keine eingehenden Verbindungen: der Dienst lauscht nur
@@ -272,35 +273,43 @@ Ihnen signierten, und melden Sie den Vorfall dem IT-Sicherheitsbeauftragten.
 % ============================================================================
 \section{Installation}
 \label{sec:install}
-Laden Sie das Paket und \cmd{SHA256SUMS} der Version von \releases{} herunter, prüfen und
-installieren Sie es:
+Version 3.1 hat ein Installationsprogramm je Plattform; die Version unter \releases{} enthält
+genau drei Dateien und nennt ihre SHA-256-Prüfsummen auf der Release-Seite. Vergleichen Sie die
+Prüfsumme und installieren Sie dann:
 \begin{lstlisting}
-BASE=https://github.com/parsabe/Separ/releases/download/v2.4
-curl -fLO $BASE/SHA256SUMS
+BASE=https://github.com/parsabe/Separ/releases/download/v3.1
 # Ubuntu 24.04 / Debian 13
-curl -fLO $BASE/separ_2.4.0_amd64.deb
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./separ_2.4.0_amd64.deb
-# RHEL-family 9
-curl -fLO $BASE/separ-2.4.0-1.x86_64.rpm
-sha256sum --ignore-missing -c SHA256SUMS
-sudo dnf install python3.12 ./separ-2.4.0-1.x86_64.rpm
+curl -fLO $BASE/separ_3.1.0_amd64.deb
+sha256sum separ_3.1.0_amd64.deb     # compare with the release page
+sudo apt install ./separ_3.1.0_amd64.deb
+# Fedora
+curl -fLO $BASE/separ-3.1.0-1.x86_64.rpm
+sha256sum separ-3.1.0-1.x86_64.rpm
+sudo dnf install ./separ-3.1.0-1.x86_64.rpm
 \end{lstlisting}
-Die Version wird von der CI des Projekts auf Ubuntu 24.04, Debian 13 und Rocky Linux 9 gebaut und
-installationsgetestet \todo{bestätigen, dass die Version v2.4 mit ihren Paketen veröffentlicht
-ist}.
+Diese Pakete enthalten Kern, Dienst und Desktop. \textbf{RHEL, Rocky und Alma Linux 9} fehlt das
+vom Desktop benötigte \cmd{webkit2gtk4.1}; Server mit diesen Systemen verwenden das Paket ohne
+Desktop, gebaut aus einer Kopie des Repositorys:
+\begin{lstlisting}
+python3.12 packaging/build_packages.py --rpm    # writes dist/separ-3.1.0-1.x86_64.rpm
+sudo dnf install python3.12 ./dist/separ-3.1.0-1.x86_64.rpm
+\end{lstlisting}
+Die Installationsprogramme werden von der CI des Projekts auf Ubuntu 24.04, Debian 13 und Fedora 43
+gebaut und installationsgetestet \todo{bestätigen, dass die Version v3.1 mit ihren
+Installationsprogrammen veröffentlicht ist}.
 
 \paragraph{Wohin die Dateien kommen.} \cmd{/usr/bin/separ}; eine eigene Python-Umgebung in
 \path{/opt/separ/venv}, gebaut aus den Wheels in \path{/opt/separ/wheels}; Vorlagen in
 \cmd{/etc/separ/} (\cmd{ingest.yaml}, Beispiele, \cmd{mappings/}); die System-Unit
 \path{/usr/lib/systemd/system/separ.service} und die Benutzer-Unit
 \path{/usr/lib/systemd/user/separ-user.service}, beide nicht aktiviert; die Browsererweiterung und
-ihre Richtlinienvorlagen in \cmd{/usr/share/separ/}. \textbf{Es werden weder Richtlinie noch
+ihre Richtlinienvorlagen in \cmd{/usr/share/separ/}; außer im Paket ohne Desktop der Desktop
+\cmd{/usr/bin/separ-app}. \textbf{Es werden weder Richtlinie noch
 Schlüssel installiert.} Zustand und Protokolle liegen in \cmd{/var/lib/separ}.
 
 \paragraph{Prüfung.}
 \begin{lstlisting}
-separ --version            # separ 2.4.0
+separ --version            # separ 3.1.0
 separ health --json        # "not_running" (exit code 1) until the service is started
 \end{lstlisting}
 
@@ -367,7 +376,11 @@ Größe von \cmd{/var/lib/separ/logs}.
 \paragraph{Das Dashboard.} \cmd{sudo separ gui --workdir /var/lib/separ --no-browser} gibt die
 lokale Adresse mit ihrem Token aus; öffnen Sie sie auf dem Rechner selbst (oder über einen
 SSH-Tunnel zu Port 8765). Es zeigt jeden Vorgang mit seinen drei Fragen, seinem Wert und seiner
-Erklärung.
+Erklärung. Der Desktop gehört zu den Paketen von 3.1: \cmd{separ gui} als angemeldeter Benutzer
+(oder \emph{Separ Desktop} im Anwendungsmenü) öffnet ihn. Ein Startbildschirm zeigt den Fortschritt,
+bis das Dashboard geladen ist. Minimieren oder Schließen des Fensters lässt Separ im Infobereich
+(System-Tray) weiterlaufen; \emph{Open Separ} und \emph{Quit Separ} im Tray-Menü öffnen bzw.
+beenden es (GNOME braucht dafür die Erweiterung AppIndicator).
 
 \paragraph{Kriterien für den nächsten Schritt} (vor dem Pilotbetrieb mit dem
 IT-Sicherheitsbeauftragten festzulegen):
@@ -475,7 +488,9 @@ Dokumentation. Bei einer Befehlsprüfung verwendet Separ die deterministische En
 im Trockenlauf. Ollama lauscht ausschließlich auf \cmd{127.0.0.1:11434}. Laden Sie
 unter Linux das offizielle Release-Archiv herunter und prüfen Sie dessen SHA-256-Prüfsumme.
 Unter Windows verwenden Sie \cmd{winget install --id Ollama.Ollama -e}.
-Auf Windows sind die Schutzsensoren in v3 inaktiv.
+Das Windows-Installationsprogramm \cmd{separ-3.1.0-x64-setup.exe} installiert den Desktop und
+seinen Diagnosedienst für den angemeldeten Benutzer ohne Administratorrechte.
+Auf Windows sind die Schutzsensoren in 3.1 inaktiv.
 
 Wählen Sie ein Modell im Assistenten-Schritt von \cmd{separ setup --laptop} oder
 \cmd{separ setup --server}. Die signierte Richtlinie enthält den Modell-Digest.
