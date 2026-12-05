@@ -123,6 +123,11 @@ def run_setup(args: argparse.Namespace) -> int:
         }
         policy_doc["destinations"] = [*configured, local, *policy_doc.get("destinations", [])]
 
+    from .assistant.cli import configure
+
+    assistant = configure(args, "server" if is_server_target else "laptop", target_dir, pub)
+    if assistant is not None:
+        policy_doc["assistant"] = assistant
     pol_path = target_dir / POLICY_NAME
     write_public_key(pub, pub_path)
     write_signed_policy(policy_doc, priv, pol_path)

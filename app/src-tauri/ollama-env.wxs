@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="TARGETDIR">
+      <Component Id="OllamaUserEnvironment" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\Separ" Name="DesktopSettings" Type="integer" Value="1" KeyPath="yes" />
+        <Environment Id="OllamaHost" Name="OLLAMA_HOST" Value="127.0.0.1:11434" Action="set" Part="all" System="no" Permanent="yes" />
+        <Environment Id="OllamaKeepAlive" Name="OLLAMA_KEEP_ALIVE" Value="5m" Action="set" Part="all" System="no" Permanent="yes" />
+        <Environment Id="OllamaParallel" Name="OLLAMA_NUM_PARALLEL" Value="1" Action="set" Part="all" System="no" Permanent="yes" />
+        <Environment Id="OllamaModelCount" Name="OLLAMA_MAX_LOADED_MODELS" Value="1" Action="set" Part="all" System="no" Permanent="yes" />
+        <Environment Id="OllamaLocalOnly" Name="OLLAMA_NO_CLOUD" Value="1" Action="set" Part="all" System="no" Permanent="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

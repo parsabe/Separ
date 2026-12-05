@@ -24,7 +24,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -47,6 +47,7 @@ from .config import (
     secret_file,
     secure_dir,
     system_config_present,
+    write_public,
 )
 from .enforcer import SimulatedEnforcer
 from .families import NONE as NO_FAMILY
@@ -57,6 +58,8 @@ from .intent import looks_like_command, urls_in
 from .keys import new_device_key
 from .live_ui import DASHBOARD_HTML
 from .notify import LogChannel, Notification, NotificationHub
+from .overview import WINDOWS as OVERVIEW_RANGES
+from .overview import OverviewHistory
 from .pipeline import Pipeline
 from .policy import Policy
 from .policy_io import LoadedPolicy, PolicyRejected, load_policy_data
@@ -358,8 +361,10 @@ class LiveBarrier:
 
         self.device_key_path = self.workdir / "device.key"
         self.api_token_path = self.workdir / "api.token"
+        self.read_only_token_path = self.workdir / "dashboard.token"
         self.events_log_path = self.logs_dir / "events.jsonl"
         self.verdicts_log_path = self.logs_dir / "verdicts.jsonl"
+        self.overview_history = OverviewHistory(self.events_log_path, self.verdicts_log_path)
         self.barrier_log_path = self.logs_dir / "barrier.log"
 
         self._barrier_tail: deque[str] = deque(maxlen=150)
@@ -400,6 +405,10 @@ class LiveBarrier:
             _secret_file(self.device_key_path, lambda: new_device_key().hex())
         )
         self.api_token = _secret_file(self.api_token_path, lambda: secrets.token_urlsafe(32))
+        self.read_only_token = _secret_file(
+            self.read_only_token_path, lambda: secrets.token_urlsafe(32)
+        )
+        self.hold_boot = secrets.token_hex(16)
         # Heartbeats and notifications name the device by pseudonym only (Part A).
         self.pseudonymizer = Pseudonymizer(
             key=bytes.fromhex(
@@ -415,7 +424,9 @@ class LiveBarrier:
         self.enforcer = enforcer if enforcer is not None else SimulatedEnforcer()
         self.pipeline.observe.pid_sink = self.enforcer.note_pid
         self._actions_tail: deque[dict[str, Any]] = deque(maxlen=60)
-        self.reporter = Reporter(self.pipeline)
+        self.reporter = Reporter(self.pipeline, pseudonymizer=self.pseudonymizer)
+        self.ui_prefs_path = self.workdir / "ui-prefs.json"
+        self.conversation_dir = self.workdir / "conversations"
         # at start without the PID sweep, so the daemon is up at once; the periodic scans sweep
         self.last_rootkit: RootkitScanReport = self._run_rootkit_scan(pid_sweep="off")
         self._snapshot_existing_sandbox()
@@ -719,6 +730,7 @@ class LiveBarrier:
         expected: str | None = None,
         source_domain: str | None = None,
         input_method: str | None = None,
+        dry_run: bool = False,
     ) -> GuardOutcome:
         """Judge a command as written. `origin` is `none` (typed locally) unless the caller
         knows better: the browser extension passes `web` with the page as provenance (review
@@ -735,7 +747,16 @@ class LiveBarrier:
             now = datetime.now(UTC)
             user = os.environ.get("USER") or "operator"
             device = self.device_pseudonym  # this host, by pseudonym (review 2026-11, item 9)
-            proc_id = self._next_id("proc:guard")
+            if dry_run:
+                from itertools import count
+
+                ids = count()
+
+                def next_id(prefix: str = "ev") -> str:
+                    return f"{prefix}:dry:{next(ids)}"
+            else:
+                next_id = self._next_id
+            proc_id = next_id("proc:guard")
             actor = self._make_actor(proc_id, role, user, parent=None)
 
             intent = analyze_command(cmd)
@@ -744,7 +765,7 @@ class LiveBarrier:
 
             def raw(typ: EventType, cls: str, content: str, **attrs: Any) -> RawEvent:
                 return RawEvent(
-                    event_id=self._next_id(), ts=now, device=device, type=typ, actor=actor,
+                    event_id=next_id(), ts=now, device=device, type=typ, actor=actor,
                     object=RawObjectRef(class_=cls, content=content), attrs=attrs,
                 )  # fmt: skip
 
@@ -806,9 +827,15 @@ class LiveBarrier:
                 raw_events.append(
                     raw(EventType.ASSET_ACCESS, "credential_store", cmd, path_group="app_secrets")
                 )
-            if intent.tamper:
+            tamper = intent.tamper
+            if self.policy.assistant and self.policy.assistant.enabled:
+                from .assistant.tamper import is_managed_tamper
+
+                if is_managed_tamper(cmd):
+                    tamper = "self"
+            if tamper:
                 cls = {"self": "refmon_component", "security": "security_service"}.get(
-                    intent.tamper, "audit_log"
+                    tamper, "audit_log"
                 )
                 raw_events.append(raw(EventType.SECURITY_TAMPER, cls, cmd))
             if intent.privilege:
@@ -823,6 +850,28 @@ class LiveBarrier:
                             new_file=False, path_group="user_data")
                     )  # fmt: skip
 
+            if dry_run:
+                probe = Pipeline(self.policy, key=self._device_key)
+                for event in raw_events:
+                    probe.process(event)
+                story_id = next(reversed(probe.linker.records))
+                record = probe.record(story_id)
+                j = probe.judge(record)
+                verdict = probe.verdict(record, j)
+                return GuardOutcome(
+                    story_id=story_id,
+                    decision=j.decision.value,
+                    rule_decision=j.rule_decision.value,
+                    mode=self.policy.mode.value,
+                    log_odds=float(j.log_odds or 0),
+                    executed=False,
+                    blocked_by_barrier=j.decision in (Decision.HOLD, Decision.BLOCK),
+                    failed=dict(j.failed),
+                    override=j.override.value if j.override else None,
+                    signals=sorted({signal.name for signal in j.signals}),
+                    explanation=what_happened(verdict, ()),
+                    output="",
+                )
             story_id, j = self._feed_raw_events(raw_events)
             lo = float(j.log_odds if j.log_odds is not None else 0.0)
             blocked_by_barrier = self.policy.mode is Mode.BLOCK and j.decision in (
@@ -1908,6 +1957,32 @@ class LiveBarrier:
             )
             return {"hold_id": hold_id, "state": case.state.value, "undo": res.undo}
 
+    def resolve_signed_hold(self, document: dict[str, Any]) -> dict[str, Any]:
+        from . import signing
+        from .hold_authorization import HoldAuthorization
+
+        with self._lock:
+            if not signing.verify(document, [self._public_key()]):
+                raise PermissionError("administrator signature required")
+            auth = HoldAuthorization.model_validate(
+                {key: value for key, value in document.items() if key != signing.SIGNATURE_FIELD}
+            )
+            if auth.boot != self.hold_boot or auth.policy_digest != self.policy_digest:
+                raise PermissionError("authorization is for another daemon session or policy")
+            gate = self.pipeline.gate
+            case = gate.holds.get(auth.hold_id) if gate else None
+            if (
+                case is None
+                or case.platform != auth.platform
+                or case.state.value
+                not in (
+                    "pending",
+                    "kept_quarantined",
+                )
+            ):
+                raise ValueError("the hold no longer needs a decision")
+            return self.resolve_hold(auth.hold_id, auth.platform, auth.answer)
+
     def _run_rootkit_scan(self, pid_sweep: str = "bounded") -> RootkitScanReport:
         """The daemon's scan: the PID sweep is bounded to the PIDs allocated so far (the full
         1..pid_max sweep takes seconds: `separ scan-rootkit`), and p_race is the calibrated one
@@ -1979,14 +2054,23 @@ class LiveBarrier:
                     for c in j.contributions
                     if c.counted
                 ]
+                origins = sorted(
+                    {
+                        str(ev.attrs["source_class"])
+                        for ev in rec.events
+                        if ev.attrs.get("source_class")
+                    }
+                )
                 stories.append(
                     {
                         "story_id": sid,
                         "ts": rec.last_ts.strftime("%H:%M:%S"),
+                        "iso_ts": rec.last_ts.isoformat(),
                         "platform": platform,
                         "events": len(rec.events),
                         "event_types": list(dict.fromkeys(e.type.value for e in rec.events)),
                         "roles": sorted({e.actor.role for e in rec.events}),
+                        "origins": origins,
                         "attack_type": meta.get("attack_type") or "Live Observed Story",
                         "category": meta.get("category") or "live",
                         "expected": expected,
@@ -2007,6 +2091,7 @@ class LiveBarrier:
                         "override": j.override.value if j.override else None,
                         "signals": sorted({s.name for s in j.signals}),
                         "tactics": list(tactics_for(verdict)),
+                        "effects": [effect.value for effect in verdict.effects],
                         "actions_taken": list(dict.fromkeys(actions_taken)),
                         "fingerprints": fps,
                         "explanation": self._explain_story(sid, j),
@@ -2031,6 +2116,19 @@ class LiveBarrier:
             contracts_summary = {
                 role: _summarize_contract(c) for role, c in sorted(self.policy.contracts.items())
             }
+            held_total = 0
+            allowed_total = 0
+            for _, rec in all_records:
+                dec = self.pipeline.judge(rec).decision
+                if dec is Decision.HOLD:
+                    held_total += 1
+                elif dec is Decision.ALLOW:
+                    allowed_total += 1
+            is_server_profile = bool(
+                len(self.ingest_runners) > 0
+                or any(d.name == "campus" for d in self.policy.destinations)
+            )
+            os_plat = sys.platform
 
             return {
                 "workdir": str(self.workdir),
@@ -2038,11 +2136,19 @@ class LiveBarrier:
                 "policy_path": str(self.policy_path),
                 "server_configured": bool(len(self.ingest_runners) > 0),
                 "lab": self.lab,
+                "host_info": {
+                    "device_pseudonym": self.device_pseudonym,
+                    "os_platform": os_plat,
+                    "profile": "server" if is_server_profile else "laptop",
+                    "windows_sensors": "not_available" if os_plat == "win32" else "active",
+                },
                 "presets": PRESET_CATALOG,
                 "counts": {
                     "stories": len(all_records),
                     "events": self._events_count,
                     "blocked": self._blocked_count,
+                    "held": held_total,
+                    "allowed": allowed_total,
                     "pending_holds": len(holds),
                     "evaluated": evaluated,
                     "eval_passed": eval_passed,
@@ -2072,6 +2178,7 @@ class LiveBarrier:
                 },
                 "stories": stories,
                 "holds": holds,
+                "hold_boot": self.hold_boot,
                 "quarantined": quarantined,
                 "rootkit": self.last_rootkit.to_dict(),
                 "containment": {
@@ -2079,10 +2186,260 @@ class LiveBarrier:
                     "actions": self.enforcer.capabilities(),
                     "recent": list(self._actions_tail)[-20:],
                 },
+                "deception": {
+                    "canaries": [
+                        {
+                            "name": c.name,
+                            "class": c.class_,
+                            "ignore_roles": list(c.ignore_roles),
+                        }
+                        for c in self.policy.canaries
+                    ],
+                    "decoys_running": bool(
+                        self.decoy_listener is not None or self._decoy_watcher is not None
+                    ),
+                    "source_proposals": self._list_decoy_proposals(),
+                },
+                "learning_proposals": self._list_learning_proposals(),
+                "sensors": [
+                    {
+                        "name": str(getattr(r, "name", f"sensor-{idx}")),
+                        "mapped": int(getattr(r, "mapped", 0)),
+                        "errors": int(getattr(r, "errors", 0)),
+                        "alive": bool(getattr(r, "alive", True)),
+                    }
+                    for idx, r in enumerate(self.ingest_runners)
+                ],
                 "health": self.health.snapshot() if self.health is not None else None,
                 "barrier_log": list(self._barrier_tail)[-50:],
                 "events_log": list(self._events_tail)[-25:],
             }
+
+    def get_ui_prefs(self) -> dict[str, Any]:
+        defaults: dict[str, Any] = {
+            "theme": "system",
+            "locale": "en",
+            "profile_mode": "auto",
+            "sidebar_collapsed": False,
+            "save_conversations": False,
+            "assistant_setup_done": False,
+            "assistant_model": "auto",
+        }
+        if not self.ui_prefs_path.is_file():
+            return defaults
+        try:
+            raw = json.loads(self.ui_prefs_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                if raw.get("theme") in ("system", "light", "dark"):
+                    defaults["theme"] = raw["theme"]
+                if raw.get("locale") in ("en", "de"):
+                    defaults["locale"] = raw["locale"]
+                if raw.get("profile_mode") in ("auto", "simple", "full"):
+                    defaults["profile_mode"] = raw["profile_mode"]
+                if isinstance(raw.get("sidebar_collapsed"), bool):
+                    defaults["sidebar_collapsed"] = raw["sidebar_collapsed"]
+                if isinstance(raw.get("save_conversations"), bool):
+                    defaults["save_conversations"] = raw["save_conversations"]
+                if isinstance(raw.get("assistant_setup_done"), bool):
+                    defaults["assistant_setup_done"] = raw["assistant_setup_done"]
+                if isinstance(raw.get("assistant_model"), str):
+                    defaults["assistant_model"] = raw["assistant_model"]
+        except (OSError, ValueError):
+            pass
+        return defaults
+
+    def set_ui_prefs(self, updates: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            prefs = self.get_ui_prefs()
+            if "theme" in updates:
+                val = str(updates["theme"])
+                if val not in ("system", "light", "dark"):
+                    raise ValueError(f"invalid theme {val!r}")
+                prefs["theme"] = val
+            if "locale" in updates:
+                val = str(updates["locale"])
+                if val not in ("en", "de"):
+                    raise ValueError(f"invalid locale {val!r}")
+                prefs["locale"] = val
+            if "profile_mode" in updates:
+                val = str(updates["profile_mode"])
+                if val not in ("auto", "simple", "full"):
+                    raise ValueError(f"invalid profile_mode {val!r}")
+                prefs["profile_mode"] = val
+            if "sidebar_collapsed" in updates:
+                prefs["sidebar_collapsed"] = bool(updates["sidebar_collapsed"])
+            if "save_conversations" in updates:
+                prefs["save_conversations"] = bool(updates["save_conversations"])
+            if "assistant_setup_done" in updates:
+                prefs["assistant_setup_done"] = bool(updates["assistant_setup_done"])
+            if "assistant_model" in updates and isinstance(updates["assistant_model"], str):
+                prefs["assistant_model"] = updates["assistant_model"][:64]
+
+            tmp = self.ui_prefs_path.with_suffix(".tmp")
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(prefs, fh, indent=2)
+                fh.write("\n")
+            os.replace(tmp, self.ui_prefs_path)
+            return prefs
+
+    def _list_decoy_proposals(self) -> list[dict[str, Any]]:
+        prop_file = self.workdir / "proposals" / "decoy-sources.json"
+        if not prop_file.is_file():
+            return []
+        try:
+            data = json.loads(prop_file.read_text(encoding="utf-8"))
+            entries = data.get("proposals", data) if isinstance(data, dict) else data
+            if not isinstance(entries, list):
+                return []
+            safe: list[dict[str, Any]] = []
+            for item in entries[:50]:
+                if isinstance(item, dict):
+                    # Expose pseudonym or masked metadata only; never leak raw internal IPs
+                    safe.append(
+                        {
+                            "id": str(item.get("id", "")),
+                            "kind": str(item.get("kind", "external")),
+                            "canary": str(item.get("canary", "")),
+                            "hits": int(item.get("hits", 1)),
+                            "last_seen": str(item.get("last_seen", "")),
+                            "approved": bool(item.get("approved", False)),
+                            "source_display": str(
+                                item.get("pseudonym") or item.get("address") or "sealed"
+                            ),
+                        }
+                    )
+            return safe
+        except (OSError, ValueError):
+            return []
+
+    def _list_learning_proposals(self) -> list[dict[str, Any]]:
+        prop_dir = self.workdir / "proposals"
+        if not prop_dir.is_dir():
+            return []
+        items: list[dict[str, Any]] = []
+        for path in sorted(prop_dir.glob("*.yaml")) + sorted(prop_dir.glob("*.json")):
+            if path.name in ("decoys.json", "decoy-sources.json"):
+                continue
+            try:
+                from .learning import read_proposal
+
+                prop = read_proposal(path)
+                items.append(
+                    {
+                        "file": path.name,
+                        "policy_digest": prop.policy_digest,
+                        "approved_by": prop.approved_by,
+                        "changes": [
+                            {
+                                "id": c.id,
+                                "role": c.role,
+                                "field": c.field,
+                                "proposed": c.value,
+                                "relax": c.relax,
+                                "count": c.count,
+                            }
+                            for c in prop.changes()
+                        ],
+                    }
+                )
+            except Exception:
+                continue
+        return items
+
+    def overview(self, range_key: str) -> dict[str, Any]:
+        now = time.time()
+        window, step = OVERVIEW_RANGES[range_key]
+        allowed: Counter[str] = Counter()
+        origins: Counter[str] = Counter()
+        known = ("web", "mail", "download", "agent_input", "network")
+        with self._lock:
+            for rec in self.pipeline.linker.records.values():
+                if not now - min(window, _RETAIN_S) <= rec.last_ts.timestamp() <= now:
+                    continue
+                if self.pipeline.judge(rec).decision is Decision.ALLOW:
+                    start = int(rec.last_ts.timestamp()) // step * step
+                    allowed[datetime.fromtimestamp(start, UTC).isoformat()] += 1
+                    continue
+                sources = {event.attrs.get("source_class") for event in rec.events}
+                sources.discard(None)
+                classes = {source if source in known else "other" for source in sources}
+                origins.update(classes or {"other"})
+        result = self.overview_history.snapshot(range_key, now)
+        for bucket in result["buckets"]:
+            bucket["allow"] = allowed[bucket["timestamp"]]
+        return {
+            **result,
+            "origins": [
+                {"origin": origin, "count": origins[origin]}
+                for origin in (*known, "other")
+                if origins[origin]
+            ],
+        }
+
+    def export_verdicts(self, range_key: str = "24h") -> list[dict[str, Any]]:
+        from .report import compose
+
+        window_s, _ = OVERVIEW_RANGES.get(range_key, OVERVIEW_RANGES["24h"])
+        with self._lock:
+            records = list(self.pipeline.linker.records.items())
+            if not records:
+                return []
+            anchor = max(rec.last_ts for _, rec in records)
+            cutoff = anchor.timestamp() - window_s
+            rows: list[dict[str, Any]] = []
+            for sid, rec in records:
+                if rec.last_ts.timestamp() < cutoff:
+                    continue
+                j = self.pipeline.judge(rec)
+                verdict = self.pipeline.verdict(rec, j)
+                labels = self.pipeline.tagger.labels
+                sources = {labels[i].source_class.value for i in rec.label_ids if i in labels}
+                roles = {e.actor.role for e in rec.events}
+                plat = self.policy.platform_for(rec.story.device, roles)
+                rep = compose(verdict, self.reporter._actions.get(sid, []), sources, plat)
+                exported = rep.verdict.model_copy(
+                    update={
+                        "device": self.pseudonymizer.device(rep.verdict.device),
+                        "users": tuple(self.pseudonymizer.user(u) for u in rep.verdict.users),
+                    }
+                )
+                rows.append(
+                    {
+                        "story_id": exported.story_id,
+                        "timestamp": rec.last_ts.isoformat(),
+                        "device": exported.device,
+                        "decision": exported.decision.value,
+                        "log_odds_nats": round(float(exported.log_odds or 0.0), 2),
+                        "origin_failed": bool(j.failed.get("origin")),
+                        "contract_failed": bool(j.failed.get("contract")),
+                        "effect_failed": bool(j.failed.get("effect")),
+                        "override": exported.override.value if exported.override else "",
+                        "tactics": ";".join(exported.tactics),
+                        "summary": exported.summary or "",
+                    }
+                )
+            return rows
+
+    def run_privacy_audit(self) -> dict[str, Any]:
+        from .audit import run_audit
+
+        golden = self.golden_dir if self.golden_dir.is_dir() else None
+        res = run_audit(golden)
+        return {
+            "ok": res.ok,
+            "strings_checked": res.strings_checked,
+            "raw_findings_count": len(res.raw_findings),
+            "fingerprints": res.fingerprints,
+            "reversal_attempts": res.reversal_attempts,
+            "reversals_count": len(res.reversals),
+            "control_reversals": res.control_reversals,
+            "reid_attempts": res.reid_attempts,
+            "reid_unauthorized_count": len(res.reid_successes),
+            "reid_legitimate_ok": res.reid_legitimate_ok,
+            "audit_chain_ok": res.audit_chain_ok,
+            "summary": res.render(),
+        }
 
 
 def _walk(root: Path):
@@ -2169,10 +2526,15 @@ class _ApiError(Exception):
 
 
 def make_http_server(
-    barrier: LiveBarrier, host: str = "127.0.0.1", port: int = 8765
+    barrier: LiveBarrier,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    diagnostics_only: bool = False,
 ) -> ThreadingHTTPServer:
     local_names = {"127.0.0.1", "localhost", "::1", host.lower()}
     token = barrier.api_token.encode("utf-8")
+    read_only_token = barrier.read_only_token.encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -2194,12 +2556,33 @@ def make_http_server(
                 given = (
                     self.headers.get("X-Separ-Token") or self.headers.get("X-Refmon-Token") or ""
                 ).encode("utf-8")
-                if not hmac.compare_digest(given, token):
+                expected = read_only_token if self.path.startswith("/api/read-only/") else token
+                if not hmac.compare_digest(given, expected):
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED, {"error": "missing or wrong API token"}
                     )
                     return False
             return True
+
+        def end_headers(self) -> None:
+            origin = self.headers.get("Origin")
+            if origin in ("tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+            super().end_headers()
+
+        def do_OPTIONS(self) -> None:
+            if self.headers.get("Origin") not in (
+                "tauri://localhost",
+                "http://tauri.localhost",
+                "https://tauri.localhost",
+            ):
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "origin not allowed"})
+                return
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Separ-Token")
+            self.end_headers()
 
         def _send_json(self, status: int, payload: dict[str, Any]) -> None:
             raw = json.dumps(payload).encode("utf-8")
@@ -2238,10 +2621,45 @@ def make_http_server(
                 raise _ApiError(HTTPStatus.BAD_REQUEST, "the JSON body must be an object")
             return data
 
+        def _serve_spa_asset(self, clean_path: str) -> bool:
+            ui_dirs = (
+                Path(__file__).resolve().parents[2] / "app" / "dist",
+                Path("/usr/share/separ/ui"),
+            )
+            ui_root = next((d for d in ui_dirs if (d / "index.html").is_file()), None)
+            if ui_root is None:
+                return False
+            rel = clean_path.removeprefix("/ui").lstrip("/") or "index.html"
+            candidate = (ui_root / rel).resolve()
+            if not candidate.is_relative_to(ui_root.resolve()) or not candidate.is_file():
+                candidate = ui_root / "index.html"
+            mime_map = {
+                ".html": "text/html; charset=utf-8",
+                ".js": "application/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8",
+                ".svg": "image/svg+xml",
+                ".png": "image/png",
+                ".ico": "image/x-icon",
+                ".woff2": "font/woff2",
+                ".woff": "font/woff",
+                ".json": "application/json; charset=utf-8",
+            }
+            ctype = mime_map.get(candidate.suffix.lower(), "application/octet-stream")
+            raw = candidate.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return True
+
         def do_GET(self) -> None:
             if not self._authorized():
                 return
-            if self.path.split("?", 1)[0] in ("/", "/index.html"):
+            clean_path, _, query_str = self.path.partition("?")
+            if clean_path in ("/", "/index.html"):
                 raw = DASHBOARD_HTML.encode("utf-8")
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -2251,16 +2669,187 @@ def make_http_server(
                 self.end_headers()
                 self.wfile.write(raw)
                 return
-            if self.path == "/api/state":
-                self._send_json(HTTPStatus.OK, barrier.state_snapshot())
+            if clean_path == "/ui":
+                self.send_response(HTTPStatus.TEMPORARY_REDIRECT)
+                self.send_header("Location", "/ui/")
+                self.end_headers()
+                return
+            if clean_path.startswith("/ui/") and self._serve_spa_asset(clean_path):
+                return
+            read_only = clean_path.startswith("/api/read-only/")
+            if read_only:
+                clean_path = "/api/" + clean_path.removeprefix("/api/read-only/")
+                if clean_path not in {"/api/state", "/api/overview", "/api/export/verdicts"}:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                    return
+            if clean_path == "/api/state":
+                state = barrier.state_snapshot()
+                if read_only:
+                    for field in (
+                        "workdir",
+                        "policy_path",
+                        "sandbox_dir",
+                        "barrier_log",
+                        "events_log",
+                        "deception",
+                        "quarantined",
+                        "learning_proposals",
+                        "hold_boot",
+                        "holds",
+                    ):
+                        state.pop(field, None)
+                    state["policy"]["scope"] = {
+                        "networks": [],
+                        "mail_domains": [],
+                        "approved_apps": [],
+                    }
+                    state["policy"]["contracts"] = {}
+                    state["containment"]["recent"] = []
+                    state["health"] = None
+                    state["quarantined"] = []
+                    state["holds"] = []
+                self._send_json(HTTPStatus.OK, state)
+                return
+            if clean_path == "/api/assistant/models":
+                from .assistant.service import catalog
+
+                self._send_json(HTTPStatus.OK, catalog(barrier))
+                return
+            if clean_path == "/api/assistant/docs":
+                from dataclasses import asdict
+                from urllib.parse import parse_qs
+
+                from .assistant.docs import search
+
+                query = parse_qs(query_str).get("q", [""])[0][:4000]
+                self._send_json(HTTPStatus.OK, {"sections": [asdict(s) for s in search(query)]})
+                return
+            if clean_path == "/api/ui-prefs":
+                self._send_json(HTTPStatus.OK, barrier.get_ui_prefs())
+                return
+            if clean_path == "/api/overview":
+                from urllib.parse import parse_qs
+
+                range_key = parse_qs(query_str).get("range", ["24h"])[0]
+                if range_key not in OVERVIEW_RANGES:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid range"})
+                    return
+                self._send_json(HTTPStatus.OK, barrier.overview(range_key))
+                return
+            if clean_path == "/api/export/verdicts":
+                import csv
+                import io
+                import urllib.parse
+
+                params = urllib.parse.parse_qs(query_str)
+                range_key = (params.get("range") or ["24h"])[0]
+                fmt = (params.get("format") or ["csv"])[0].lower()
+                rows = barrier.export_verdicts(range_key=range_key)
+                if fmt == "json":
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "range": range_key,
+                            "device": barrier.device_pseudonym,
+                            "count": len(rows),
+                            "verdicts": rows,
+                        },
+                    )
+                    return
+                buf = io.StringIO()
+                fields = [
+                    "story_id",
+                    "timestamp",
+                    "device",
+                    "decision",
+                    "log_odds_nats",
+                    "origin_failed",
+                    "contract_failed",
+                    "effect_failed",
+                    "override",
+                    "tactics",
+                    "summary",
+                ]
+                writer = csv.DictWriter(buf, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(rows)
+                raw = buf.getvalue().encode("utf-8")
+                safe_range = range_key if range_key in ("24h", "7d", "30d") else "24h"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header(
+                    "Content-Disposition",
+                    f'attachment; filename="separ-verdicts-{safe_range}.csv"',
+                )
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            if clean_path == "/api/stream":
+                import urllib.parse
+
+                params = urllib.parse.parse_qs(query_str)
+                once = (params.get("once") or ["0"])[0] == "1"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache, no-store")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                try:
+                    snap = json.dumps(barrier.state_snapshot())
+                    self.wfile.write(f"event: state\ndata: {snap}\n\n".encode())
+                    self.wfile.flush()
+                    if once:
+                        return
+                    last_seq = barrier._seq
+                    ticks = 0
+                    while not barrier._stop_event.is_set():
+                        time.sleep(1.0)
+                        ticks += 1
+                        if barrier._seq != last_seq:
+                            last_seq = barrier._seq
+                            snap = json.dumps(barrier.state_snapshot())
+                            self.wfile.write(f"event: state\ndata: {snap}\n\n".encode())
+                            self.wfile.flush()
+                        elif ticks % 5 == 0:
+                            self.wfile.write(b": keepalive\n\n")
+                            self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    return
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
         def do_POST(self) -> None:
             if not self._authorized():
                 return
+            if diagnostics_only and self.path not in {
+                "/api/assistant/check",
+                "/api/assistant/chat",
+                "/api/ui-prefs",
+            }:
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "diagnostic sidecar"})
+                return
             try:
                 data = self._read_json()
+                if self.path == "/api/assistant/check":
+                    if set(data) != {"command"} or not isinstance(data["command"], str):
+                        raise _ApiError(HTTPStatus.BAD_REQUEST, "a command string is required")
+                    outcome = barrier.guard_command(data["command"], dry_run=True)
+                    self._send_json(HTTPStatus.OK, outcome.to_dict())
+                    return
+                if self.path == "/api/assistant/chat":
+                    from pydantic import ValidationError
+
+                    from .assistant.chat import ChatRequest
+                    from .assistant.service import chat
+
+                    try:
+                        request = ChatRequest.model_validate(data)
+                    except ValidationError:
+                        raise _ApiError(HTTPStatus.BAD_REQUEST, "invalid chat request") from None
+                    self._send_json(HTTPStatus.OK, chat(barrier, request))
+                    return
                 if self.path == "/api/guard":
                     # The daemon decides where a command came from and which role runs it: a
                     # caller that could name them could make any command look typed locally.
@@ -2306,6 +2895,13 @@ def make_http_server(
                     res = barrier.replay_golden(str(data.get("scenario", "S01")))
                     self._send_json(HTTPStatus.OK, res)
                     return
+                if self.path == "/api/admin/hold":
+                    try:
+                        resolved = barrier.resolve_signed_hold(data)
+                    except PermissionError as exc:
+                        raise _ApiError(HTTPStatus.FORBIDDEN, str(exc)) from exc
+                    self._send_json(HTTPStatus.OK, resolved)
+                    return
                 if self.path == "/api/hold":
                     res = barrier.resolve_hold(
                         str(data["hold_id"]),
@@ -2322,6 +2918,14 @@ def make_http_server(
                     return
                 if self.path == "/api/rootkit":
                     res = barrier.trigger_rootkit_scan()
+                    self._send_json(HTTPStatus.OK, res)
+                    return
+                if self.path == "/api/ui-prefs":
+                    res = barrier.set_ui_prefs(data)
+                    self._send_json(HTTPStatus.OK, res)
+                    return
+                if self.path == "/api/audit":
+                    res = barrier.run_privacy_audit()
                     self._send_json(HTTPStatus.OK, res)
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "unknown endpoint"})
@@ -2434,6 +3038,12 @@ def serve_forever(
         from .ingest.runtime import load_config
 
         barrier.start_ingest(load_config(ingest))
+    # Rotate session credentials for daemon starts. In-process diagnostic barriers retain the
+    # stored token so their clients and fixture helpers can attach without a boot transition.
+    barrier.api_token = secrets.token_urlsafe(32)
+    barrier.read_only_token = secrets.token_urlsafe(32)
+    write_public(barrier.api_token_path, barrier.api_token + "\n", 0o600)
+    write_public(barrier.read_only_token_path, barrier.read_only_token + "\n", 0o600)
     server = make_http_server(barrier, host=host, port=port)
     capabilities = tuple(sorted({*LIVE_CAPABILITIES, *barrier.ingest_capabilities()}))
     monitor = HealthMonitor(
@@ -2451,9 +3061,9 @@ def serve_forever(
         fh.write(f"{actual_port}\n")
     ui_url = f"http://localhost:{actual_port}/#token={barrier.api_token}"
     pol = barrier.policy
-    print(f"Separ Live Security Barrier active on {ui_url}", flush=True)
+    print(f"Separ Live Security Barrier active on http://localhost:{actual_port}/", flush=True)
     if open_browser:
-        threading.Timer(0.3, lambda: open_desktop_app(ui_url)).start()
+        threading.Timer(0.3, lambda: open_desktop_app(ui_url, workdir=barrier.workdir)).start()
     print(
         f"  Signed policy : {barrier.policy_path} (mode={pol.mode.value}, verified with "
         f"{barrier.pub_path}; change it with `separ policy set-mode`, then `separ reload`)",
@@ -2577,13 +3187,40 @@ def _desktop_launch_context() -> tuple[dict[str, str], Any]:
     return env, _drop_privs
 
 
-def open_desktop_app(url: str) -> bool:
-    """Open Separ as a standalone application window on Linux, falling back to desktop browser."""
+def find_desktop_app_binary() -> str | None:
+    """Locate the native Tauri desktop binary (`separ-app`) if installed (Part E1)."""
+    import shutil
+
+    override = os.environ.get("SEPAR_APP_BIN", "").strip()
+    if override and Path(override).is_file() and os.access(override, os.X_OK):
+        return override
+    found = shutil.which("separ-app")
+    if found:
+        return found
+    repo_bin = (
+        Path(__file__).resolve().parents[2]
+        / "app"
+        / "src-tauri"
+        / "target"
+        / "release"
+        / "separ-app"
+    )
+    for cand in (Path("/usr/bin/separ-app"), Path("/usr/local/bin/separ-app"), repo_bin):
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
+def open_desktop_app(url: str, *, workdir: Path | None = None) -> bool:
+    """Launch the installed desktop app or open the browser dashboard in app mode."""
     import shutil
     import subprocess
 
     env, preexec = _desktop_launch_context()
     still_root = hasattr(os, "geteuid") and os.geteuid() == 0 and preexec is None
+    if workdir is not None:
+        env["SEPAR_WORKDIR"] = str(workdir)
+    env["SEPAR_DAEMON_URL"] = url.split("#", 1)[0].rstrip("/")
     popen_kwargs: dict[str, Any] = {
         "stdout": subprocess.DEVNULL,
         "stderr": subprocess.DEVNULL,
@@ -2592,6 +3229,15 @@ def open_desktop_app(url: str) -> bool:
     }
     if preexec is not None:
         popen_kwargs["preexec_fn"] = preexec
+
+    # 0. Native Tauri desktop application (never runs as root: Part E2)
+    native_bin = find_desktop_app_binary()
+    if native_bin and not still_root:
+        try:
+            subprocess.Popen([native_bin], **popen_kwargs)
+            return True
+        except Exception:
+            pass
 
     # 1. Chromium-based browsers in app mode open a chromeless native window
     for browser in (
@@ -2695,10 +3341,10 @@ def launch_gui(
                 )
                 with urllib.request.urlopen(req, timeout=1.5):
                     ui_url = f"http://localhost:{p}/#token={token}"
-                    print(f"Separ GUI: active daemon detected on {ui_url}", flush=True)
+                    print(f"Separ GUI: active daemon detected on http://localhost:{p}/", flush=True)
                     if open_browser:
                         with contextlib.suppress(Exception):
-                            open_desktop_app(ui_url)
+                            open_desktop_app(ui_url, workdir=workdir_path)
                     return 0
             except Exception:
                 pass  # Daemon not running on this port, keep checking or start fresh below

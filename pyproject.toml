@@ -24,6 +24,37 @@ path = "src/refmon/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/refmon", "src/separ"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"README.md" = "refmon/assistant/reference/README.md"
+"docs/admin-integration.md" = "refmon/assistant/reference/docs/admin-integration.md"
+"docs/api.md" = "refmon/assistant/reference/docs/api.md"
+"docs/attack-lab.md" = "refmon/assistant/reference/docs/attack-lab.md"
+"docs/comparative_report.md" = "refmon/assistant/reference/docs/comparative_report.md"
+"docs/deception.md" = "refmon/assistant/reference/docs/deception.md"
+"docs/design-decisions.md" = "refmon/assistant/reference/docs/design-decisions.md"
+"docs/event-vocabulary.md" = "refmon/assistant/reference/docs/event-vocabulary.md"
+"docs/it-facts.md" = "refmon/assistant/reference/docs/it-facts.md"
+"docs/phase-8-plan.md" = "refmon/assistant/reference/docs/phase-8-plan.md"
+"docs/progress.md" = "refmon/assistant/reference/docs/progress.md"
+"docs/results.md" = "refmon/assistant/reference/docs/results.md"
+"docs/review-list.md" = "refmon/assistant/reference/docs/review-list.md"
+"docs/v1.1-evaluation.md" = "refmon/assistant/reference/docs/v1.1-evaluation.md"
+"docs/v1.2-evaluation.md" = "refmon/assistant/reference/docs/v1.2-evaluation.md"
+"docs/v1.3-evaluation.md" = "refmon/assistant/reference/docs/v1.3-evaluation.md"
+"docs/v1.5-evaluation.md" = "refmon/assistant/reference/docs/v1.5-evaluation.md"
+"docs/v2.0-evaluation.md" = "refmon/assistant/reference/docs/v2.0-evaluation.md"
+"docs/v2.1-evaluation.md" = "refmon/assistant/reference/docs/v2.1-evaluation.md"
+"docs/v2.2-evaluation.md" = "refmon/assistant/reference/docs/v2.2-evaluation.md"
+"docs/v2.3-evaluation.md" = "refmon/assistant/reference/docs/v2.3-evaluation.md"
+"docs/v2.4-evaluation.md" = "refmon/assistant/reference/docs/v2.4-evaluation.md"
+"docs/v3-reading-notes.md" = "refmon/assistant/reference/docs/v3-reading-notes.md"
+"docs/variant-seeds.md" = "refmon/assistant/reference/docs/variant-seeds.md"
+"docs/weights-proposal.md" = "refmon/assistant/reference/docs/weights-proposal.md"
+"it-service-desk/guide.tex" = "refmon/assistant/reference/it-service-desk/guide.tex"
+"tests/golden" = "refmon/assistant/reference/bench/golden"
+"tests/assistant/docs_qa.yaml" = "refmon/assistant/reference/bench/docs_qa.yaml"
+"docs/evaluation/lab-reference-run-v2.4.json" = "refmon/assistant/reference/bench/lab-reference.json"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

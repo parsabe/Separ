@@ -48,6 +48,7 @@ def _version() -> str:
 VERSION = _version()
 RELEASE = "1"
 PKG_NAME = "separ"
+DESKTOP_RECOMMENDATION = "Recommends: separ-app"
 MIN_PYTHON = (3, 12)
 PYTHONS = ("3.12", "3.13", "3.14")  # one wheel set each; the installer picks the host's
 PIP_VERSION = "26.1.2"  # vendored so the venv needs neither ensurepip nor python3-venv
@@ -310,6 +311,7 @@ Priority: optional
 Architecture: {deb_arch}
 Installed-Size: {installed_size_kb}
 Maintainer: {MAINTAINER}
+{DESKTOP_RECOMMENDATION}
 Homepage: {HOMEPAGE}
 Depends: python3 (>= 3.12) | python3.12
 {deb_description}
@@ -466,6 +468,7 @@ URL:            {HOMEPAGE}
 BuildArch:      {rpm_arch}
 AutoReqProv:    no
 Requires:       (python3.12 or python3.13 or python3.14)
+{DESKTOP_RECOMMENDATION}
 %global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
 
@@ -560,6 +563,12 @@ def main() -> int:
     parser.add_argument("--deb", action="store_true", help="build .deb package")
     parser.add_argument("--rpm", action="store_true", help="build .rpm package")
     parser.add_argument("--all", action="store_true", help="build both .deb and .rpm")
+    parser.add_argument(
+        "--desktop",
+        nargs="+",
+        choices=("deb", "rpm", "appimage", "msi", "nsis"),
+        help="build these Tauri desktop bundles",
+    )
     parser.add_argument("--arch", choices=sorted(ARCHES), default=host_arch())
     parser.add_argument("--wheel-cache", default=None, help="offline: take wheels from here")
     parser.add_argument(
@@ -570,6 +579,32 @@ def main() -> int:
         raise SystemExit("building the packages needs Python >= 3.12")
     cache = Path(args.wheel_cache) if args.wheel_cache else None
 
+    if args.desktop:
+        app = ROOT_DIR / "app"
+        npm = "npm.cmd" if sys.platform == "win32" else "npm"
+        subprocess.run(
+            [npm, "run", "tauri", "build", "--", "--bundles", ",".join(args.desktop)],
+            cwd=app,
+            check=True,
+        )
+        for bundle in args.desktop:
+            directory = app / "src-tauri" / "target" / "release" / "bundle" / bundle
+            artifacts = [
+                file
+                for file in directory.glob("*")
+                if file.is_file()
+                and file.suffix.lower() in {".deb", ".rpm", ".appimage", ".msi", ".exe"}
+            ]
+            if not artifacts:
+                raise RuntimeError(f"Tauri did not produce the {bundle} bundle")
+            DIST_DIR.mkdir(parents=True, exist_ok=True)
+            for artifact in artifacts:
+                target = DIST_DIR / artifact.name
+                if bundle in {"deb", "rpm"}:
+                    target = DIST_DIR / artifact.name.replace("Separ", "separ-app", 1)
+                shutil.copy2(artifact, target)
+                print(target)
+        return 0
     if args.wheels_only:
         out = DIST_DIR / f"wheels-{args.arch}"
         clean_dir(out)

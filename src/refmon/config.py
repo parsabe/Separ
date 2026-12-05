@@ -47,6 +47,8 @@ def _xdg(var: str, fallback: str) -> Path:
 
 
 def user_config_dir() -> Path:
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "Separ"
     return _xdg("XDG_CONFIG_HOME", ".config")
 
 
@@ -143,7 +145,8 @@ def write_public(path: Path, text: str, mode: int = 0o644) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-            os.fchmod(fh.fileno(), mode)
+            if hasattr(os, "fchmod"):
+                os.fchmod(fh.fileno(), mode)
         os.replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)
@@ -186,6 +189,8 @@ def check_trusted(path: Path, *, system: bool | None = None, euid: int | None = 
             raise UntrustedFile(f"refusing {item}: a symlink")
         if kind == "file" and not stat.S_ISREG(st.st_mode):
             raise UntrustedFile(f"refusing {item}: not a regular file")
+        if os.name == "nt":
+            continue  # The diagnostic sidecar uses per-user ACLs and signed policy.
         if st.st_mode & 0o022:
             raise UntrustedFile(f"refusing {kind} {item}: writable by group or others")
         if (euid == 0 or system) and st.st_uid != 0:

@@ -21,6 +21,8 @@ jobs:
         run: ruff check .
       - name: Format check
         run: ruff format --check .
+      - name: Contrast and palette
+        run: python scripts/check_contrast.py
       - name: Test
         run: pytest
       - name: Privacy audit
@@ -41,6 +43,110 @@ jobs:
           name: robustness-matrix
           path: build/
 
+
+  desktop-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run build && npm test
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm run test:e2e
+        working-directory: app
+
+  desktop-packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux
+            os: ubuntu-latest
+            bundles: deb appimage
+          - id: fedora
+            os: ubuntu-latest
+            container: fedora:43
+            bundles: rpm
+          - id: windows
+            os: windows-latest
+            bundles: msi nsis
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    steps:
+      - name: Linux build prerequisites
+        if: matrix.id == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64 xdg-utils
+      - name: Fedora build prerequisites
+        if: matrix.id == 'fedora'
+        run: |
+          dnf -y install git gcc gcc-c++ make pkg-config webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel rpm-build nodejs npm python3.13
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: matrix.id != 'fedora'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: matrix.id != 'fedora'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Frontend dependencies
+        run: npm ci
+        working-directory: app
+      - name: Windows sidecar
+        if: matrix.id == 'windows'
+        run: |
+          python -m pip install . pyinstaller
+          python packaging/build_windows_sidecar.py
+          app/src-tauri/binaries/separ-x86_64-pc-windows-msvc.exe --version
+      - name: Build desktop packages
+        run: |
+          if [ "${{ matrix.id }}" = "fedora" ]; then
+            python3.13 packaging/build_packages.py --desktop ${{ matrix.bundles }}
+          else
+            python packaging/build_packages.py --desktop ${{ matrix.bundles }}
+          fi
+      - name: Check Linux package metadata
+        if: matrix.id == 'linux'
+        run: |
+          dpkg-deb --info dist/*.deb
+          test -s "$(find dist -name '*.AppImage' -print -quit)"
+      - name: Check Fedora package metadata
+        if: matrix.id == 'fedora'
+        run: rpm -qip dist/*.rpm
+      - name: Install Windows packages
+        if: matrix.id == 'windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist/*.msi | Select-Object -First 1).FullName
+          $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($install.ExitCode -notin 0,3010) { exit $install.ExitCode }
+          $remove = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($remove.ExitCode -notin 0,3010) { exit $remove.ExitCode }
+          $nsis = (Get-ChildItem dist/*.exe | Select-Object -First 1).FullName
+          $install = Start-Process $nsis -ArgumentList "/S" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { exit $install.ExitCode }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.id }}
+          path: dist/*
+          if-no-files-found: error
 
   packages:
     # review 2026-11, item 6: per-architecture packages with vendored, pinned wheels
@@ -95,7 +201,7 @@ jobs:
     # round 2, A4: a version tag publishes the packages that passed every check above, including the
     # install in ubuntu:24.04, debian:13 and rockylinux:9. Evaluation base tags (*-base) publish nothing.
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-base')
-    needs: [test, packages, install-test]
+    needs: [test, packages, install-test, desktop-test, desktop-packages]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -105,21 +211,29 @@ jobs:
         with:
           name: packages
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: dist/desktop
       - name: The tag names the packaged version
         run: |
-          ver=$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' src/refmon/__init__.py)
+          core=$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' src/refmon/__init__.py)
+          desktop=$(node -p "require('./app/package.json').version")
           tag="${GITHUB_REF_NAME#v}"
-          case "$ver" in
-            "$tag" | "$tag".0) echo "tag $GITHUB_REF_NAME packages version $ver" ;;
-            *) echo "tag $GITHUB_REF_NAME does not match the packaged version $ver"; exit 1 ;;
+          mkdir -p dist/release
+          cp dist/separ_*_amd64.deb dist/separ-*.x86_64.rpm dist/release/
+          case "$tag" in
+            "$desktop") cp dist/desktop/* dist/release/ ;;
+            "$core"|"${core%.0}") ;;
+            *) echo "Tag $tag does not match core $core or desktop $desktop"; exit 1 ;;
           esac
-          ls dist/separ_"$ver"_amd64.deb dist/separ-"$ver"-1.x86_64.rpm
       - name: Checksums
-        run: cd dist && sha256sum separ_*_amd64.deb separ-*.x86_64.rpm > SHA256SUMS && cat SHA256SUMS
+        run: cd dist/release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
       - name: Attach the packages to a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Separ $GITHUB_REF_NAME" \
-            --notes "Packages built and install-tested (ubuntu:24.04, debian:13, rockylinux:9) by CI. Verify with: sha256sum --ignore-missing -c SHA256SUMS" \
-            dist/separ_*_amd64.deb dist/separ-*.x86_64.rpm dist/SHA256SUMS
+            --notes "Built and checked by CI. Verify with sha256sum --ignore-missing -c SHA256SUMS." \
+            dist/release/*

@@ -33,3 +33,16 @@ def mcnemar_exact(only_first: int, only_second: int) -> float:
     low = min(only_first, only_second)
     tail = sum(math.comb(n, i) for i in range(low + 1)) / 2.0**n
     return min(1.0, 2.0 * tail)
+
+
+def bootstrap_mean_interval(values, *, samples: int, seed: int, confidence: float = 0.95):
+    """Percentile bootstrap of paired item scores or of item-level score differences."""
+    from random import Random
+    from statistics import mean
+
+    if not values:
+        return None
+    rng = Random(seed)
+    estimates = sorted(mean(rng.choices(values, k=len(values))) for _ in range(samples))
+    tail = (1 - confidence) / 2
+    return estimates[int(tail * (samples - 1))], estimates[int((1 - tail) * (samples - 1))]

@@ -80,6 +80,16 @@ OK_URL = re.compile(
     r"^https?://registry\.npmjs\.org/|^https?://(?:v2\.)?tauri\.app(?:[/?#:]|$)|"
     r"^https?://ollama\.com(?:[/?#:]|$)|^https?://echarts\.apache\.org(?:[/?#:]|$)|"
     r"^https?://lucide\.dev(?:[/?#:]|$)|"
+    # Loopback native UI origins, official Tauri schema and locked npm funding metadata.
+    r"^https?://127\.0\.0\.1(?:[/?#:]|$)|^https?://schema\.tauri\.app/config/2(?:[/?#]|$)|"
+    r"^https?://opencollective\.com/(?:babel|csstools|tauri|vitest|postcss|browserslist)(?:[/?#]|$)|"
+    r"^https?://tidelift\.com/funding/github/npm/(?:autoprefixer|browserslist|caniuse-lite|postcss)(?:[/?#]|$)|"
+    r"^https?://(?:paulmillr\.com/funding|www\.patreon\.com/feross|feross\.org/support)(?:[/?#]|$)|"
+    r"^http://schemas\.microsoft\.com/wix/2006/wi(?:[/?#]|$)|"
+    # Primary references for the packaged desktop and local model catalog.
+    r"^https?://(?:docs\.ollama\.com|gemma\.ai|serde\.rs|sqlite\.org)(?:[/?#:]|$)|"
+    r"^https?://huggingface\.co/(?:Qwen/Qwen3\.5-4B|ibm-granite/granite-4\.1-3b)(?:[/?#:]|$)|"
+    r"^https?://openai\.com/index/introducing-gpt-oss(?:[/?#:]|$)|"
     # the verbatim GPL-3.0 text in LICENSE
     r"//fsf\.org/|//www\.gnu\.org/licenses/"
 )

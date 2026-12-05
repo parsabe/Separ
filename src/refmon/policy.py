@@ -12,6 +12,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
+from .assistant.config import AssistantSettings
 from .rules import RULE_IDS, SIGNAL_RULE_IDS
 from .schemas import Contract, Decision, Mode
 
@@ -398,6 +399,8 @@ class Policy(_Model):
     heartbeat: Heartbeat = Field(default_factory=Heartbeat)
     pack_approvals: list[PackApproval] = Field(default_factory=list)
     math: MathParams = Field(default_factory=MathParams)
+
+    assistant: AssistantSettings | None = None
 
     @model_validator(mode="before")
     @classmethod

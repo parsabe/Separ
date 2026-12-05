@@ -30,3 +30,15 @@ it-service-desk/*.fls
 
 # raw Falco alerts of scripts/falco_baseline.sh (command lines, paths): never committed
 .falco-baseline/
+
+# Desktop app (Tauri + Vite + Playwright) build outputs and node_modules
+app/node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/playwright-report/
+app/test-results/
+app/.vitest/
+
+app/*.tsbuildinfo
+app/src-tauri/binaries/

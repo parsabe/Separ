@@ -1,0 +1,440 @@
+- doc: README.md
+  question: Who decides ALLOW, HOLD or BLOCK in Separ?
+  de: Wer entscheidet in Separ über ALLOW, HOLD und BLOCK?
+  gold:
+  - pipeline
+  gold_de:
+  - pipeline
+- doc: README.md
+  question: What does Separ's Observe stage do to raw content?
+  de: Was macht die Observe-Stufe von Separ mit Rohinhalten?
+  gold:
+  - hmac
+  gold_de:
+  - hmac
+- doc: README.md
+  question: What three questions does Separ ask?
+  de: Welche drei Fragen stellt Separ?
+  gold:
+  - origin
+  - contract
+  - effect
+  gold_de:
+  - herkunft
+  - vertrag
+  - wirkung
+- doc: README.md
+  question: How many stages are in Separ's pipeline?
+  de: Wie viele Stufen hat Separs Pipeline?
+  gold:
+  - six
+  gold_de:
+  - sechs
+- doc: README.md
+  question: Which stage applies the decision thresholds?
+  de: Welche Stufe wendet die Entscheidungsschwellen an?
+  gold:
+  - gate
+  gold_de:
+  - gate
+- doc: README.md
+  question: Which stage applies containment actions?
+  de: Welche Stufe wendet Eindämmungsmaßnahmen an?
+  gold:
+  - contain
+  gold_de:
+  - contain
+- doc: README.md
+  question: Which stage groups observations into stories?
+  de: Welche Stufe verbindet Beobachtungen zu Abläufen?
+  gold:
+  - link
+  gold_de:
+  - link
+- doc: README.md
+  question: What does Tag track across events?
+  de: Was verfolgt Tag über mehrere Ereignisse hinweg?
+  gold:
+  - provenance
+  gold_de:
+  - herkunft
+- doc: README.md
+  question: Where should the administrative private key be stored?
+  de: Wo sollte der private Administratorschlüssel aufbewahrt werden?
+  gold:
+  - admin
+  gold_de:
+  - admin
+- doc: README.md
+  question: Which GUI command opens the Separ dashboard?
+  de: Welcher Befehl öffnet Separs Dashboard?
+  gold:
+  - separ
+  - gui
+  gold_de:
+  - separ
+  - gui
+- doc: README.md
+  question: Which CLI command generates the signed policy?
+  de: Mit welchem CLI-Befehl wird die signierte Richtlinie erstellt?
+  gold:
+  - separ
+  - setup
+  gold_de:
+  - separ
+  - setup
+- doc: README.md
+  question: Which CLI command checks the host for rootkits?
+  de: Wie prüft man den Host auf Rootkits?
+  gold:
+  - scan-rootkit
+  gold_de:
+  - scan-rootkit
+- doc: README.md
+  question: Which CLI command performs a privacy audit?
+  de: Welcher CLI-Befehl führt ein Datenschutzaudit aus?
+  gold:
+  - audit
+  gold_de:
+  - audit
+- doc: README.md
+  question: Which Linux package format is used on Debian?
+  de: Welches Linux-Paketformat wird für Debian verwendet?
+  gold:
+  - deb
+  gold_de:
+  - deb
+- doc: README.md
+  question: Which native package format is used on Fedora?
+  de: Welches native Paketformat wird für Fedora verwendet?
+  gold:
+  - rpm
+  gold_de:
+  - rpm
+- doc: README.md
+  question: Which package manager installs a local Debian package?
+  de: Welcher Paketmanager installiert ein lokales Debian-Paket?
+  gold:
+  - apt
+  gold_de:
+  - apt
+- doc: README.md
+  question: Which package manager installs Separ on Fedora?
+  de: Welcher Paketmanager installiert Separ auf Fedora?
+  gold:
+  - dnf
+  gold_de:
+  - dnf
+- doc: README.md
+  question: Which script installs Separ on an unsupported Linux distro?
+  de: Mit welchem Skript wird Separ auf einer anderen Linux-Distribution installiert?
+  gold:
+  - install\.sh
+  gold_de:
+  - install\.sh
+- doc: README.md
+  question: What does a signed policy let the daemon verify?
+  de: Was kann der Dienst mit einer signierten Richtlinie prüfen?
+  gold:
+  - signature
+  gold_de:
+  - signatur
+- doc: README.md
+  question: Which command reloads the policy after an admin signs it?
+  de: Welcher Befehl lädt die Richtlinie nach der Signatur neu?
+  gold:
+  - reload
+  gold_de:
+  - reload
+- doc: it-service-desk/guide.tex
+  question: What is the first low-risk deployment mode?
+  de: Welcher Betriebsmodus eignet sich für einen ersten risikoarmen Einsatz?
+  gold:
+  - observe
+  gold_de:
+  - observe
+- doc: it-service-desk/guide.tex
+  question: Which mode enables containment after a pilot?
+  de: Welcher Modus aktiviert die Eindämmung nach dem Pilotprojekt?
+  gold:
+  - block
+  gold_de:
+  - block
+- doc: it-service-desk/guide.tex
+  question: What does HOLD tell a service desk user?
+  de: Was bedeutet HOLD für den IT-Service-Desk?
+  gold:
+  - pause
+  gold_de:
+  - paus\w*|angehalten
+- doc: it-service-desk/guide.tex
+  question: Does Separ replace patching?
+  de: Ersetzt Separ das Einspielen von Patches?
+  gold:
+  - patch\w*
+  gold_de:
+  - patch\w*
+- doc: it-service-desk/guide.tex
+  question: Which policy artifact does an endpoint use to verify signatures?
+  de: Welches Richtlinienartefakt prüft die Signatur auf dem Endgerät?
+  gold:
+  - public
+  - key
+  gold_de:
+  - öffentlich\w*
+  - schlüssel
+- doc: it-service-desk/guide.tex
+  question: Which people approve de-pseudonymisation?
+  de: Wer genehmigt die Depseudonymisierung?
+  gold:
+  - two
+  gold_de:
+  - zwei
+- doc: it-service-desk/guide.tex
+  question: What protects telemetry fingerprints against guesses?
+  de: Was schützt Telemetrie-Fingerabdrücke vor dem Erraten?
+  gold:
+  - hmac
+  - key
+  gold_de:
+  - hmac
+  - schlüssel
+- doc: it-service-desk/guide.tex
+  question: When a sensor cannot verify if software is signed, what value is used?
+  de: Welcher Wert gilt, wenn ein Sensor die Signatur nicht prüfen kann?
+  gold:
+  - unknown
+  gold_de:
+  - unknown|unbekannt
+- doc: it-service-desk/guide.tex
+  question: Can a suspicion score alone cause a normal BLOCK?
+  de: Kann eine reine Verdachtsbewertung zu BLOCK führen?
+  gold:
+  - contract
+  gold_de:
+  - vertrag
+- doc: it-service-desk/guide.tex
+  question: Where does observable behaviour originate in the calculus?
+  de: Woher stammt beobachtbares Verhalten im Kalkül?
+  gold:
+  - origin
+  gold_de:
+  - herkunft
+- doc: it-service-desk/guide.tex
+  question: What does the Contract question check?
+  de: Was prüft die Vertragsfrage?
+  gold:
+  - role
+  gold_de:
+  - rolle
+- doc: it-service-desk/guide.tex
+  question: What does the Effect question check?
+  de: Was prüft die Wirkungsfrage?
+  gold:
+  - effect
+  gold_de:
+  - wirkung
+- doc: it-service-desk/guide.tex
+  question: Which release mechanism verifies configuration changes?
+  de: Wodurch werden Konfigurationsänderungen geprüft?
+  gold:
+  - signed
+  gold_de:
+  - signiert\w*
+- doc: it-service-desk/guide.tex
+  question: Which CLI operation changes the policy mode?
+  de: Welcher CLI-Vorgang ändert den Richtlinienmodus?
+  gold:
+  - set-mode
+  gold_de:
+  - set-mode
+- doc: it-service-desk/guide.tex
+  question: What is a canary used for?
+  de: Wozu dient ein Canary?
+  gold:
+  - decoy
+  gold_de:
+  - köder
+- doc: it-service-desk/guide.tex
+  question: What status is shown when expected sensors are missing?
+  de: Welcher Status erscheint bei fehlenden erwarteten Sensoren?
+  gold:
+  - degraded
+  gold_de:
+  - eingeschränkt
+- doc: it-service-desk/guide.tex
+  question: Which package should Windows users use for local dashboards?
+  de: Welches Paket nutzen Windows-Anwender für das lokale Dashboard?
+  gold:
+  - msi
+  gold_de:
+  - msi
+- doc: it-service-desk/guide.tex
+  question: Which local inference runtime does the assistant use?
+  de: Welche lokale Laufzeit verwendet der Assistent?
+  gold:
+  - ollama
+  gold_de:
+  - ollama
+- doc: it-service-desk/guide.tex
+  question: Which port is the default Ollama port?
+  de: Welcher ist der Standardport für Ollama?
+  gold:
+  - '11434'
+  gold_de:
+  - '11434'
+- doc: it-service-desk/guide.tex
+  question: Are conversations saved by default?
+  de: Werden Gespräche standardmäßig gespeichert?
+  gold:
+  - memory
+  gold_de:
+  - speicher
+- doc: docs/admin-integration.md
+  question: Where should the system ingest configuration be installed?
+  de: Wo soll die systemweite Ingest-Konfiguration installiert werden?
+  gold:
+  - ingest\.yaml
+  gold_de:
+  - ingest\.yaml
+- doc: docs/admin-integration.md
+  question: Which daemon option explicitly selects an ingest file?
+  de: Welche Option des Dienstes wählt die Ingest-Datei aus?
+  gold:
+  - --ingest
+  gold_de:
+  - --ingest
+- doc: docs/admin-integration.md
+  question: What journal can be connected for SSH login events?
+  de: Welches Journal erfasst SSH-Anmeldeereignisse?
+  gold:
+  - journald
+  gold_de:
+  - journald
+- doc: docs/admin-integration.md
+  question: Which Kubernetes sensor is included for host event delivery?
+  de: Welcher Kubernetes-Sensor liefert Host-Ereignisse?
+  gold:
+  - tetragon
+  gold_de:
+  - tetragon
+- doc: docs/admin-integration.md
+  question: Which identity provider has a sensor mapping for campus logins?
+  de: Für welchen Identitätsanbieter gibt es eine Sensorzuordnung?
+  gold:
+  - shibboleth
+  gold_de:
+  - shibboleth
+- doc: docs/admin-integration.md
+  question: What does the mapping discard before data is exported?
+  de: Was wird vor dem Datenexport verworfen?
+  gold:
+  - raw
+  gold_de:
+  - roh\w*
+- doc: docs/admin-integration.md
+  question: Which settings should be adjusted for internal network traffic?
+  de: Welche Einstellungen sollen für internen Netzwerkverkehr angepasst werden?
+  gold:
+  - cidr
+  gold_de:
+  - cidr
+- doc: docs/admin-integration.md
+  question: How are internal mail domains configured?
+  de: Wie werden interne Mail-Domänen konfiguriert?
+  gold:
+  - internal_mail_domains
+  gold_de:
+  - internal_mail_domains
+- doc: docs/admin-integration.md
+  question: Which source can carry Microsoft 365 log events?
+  de: Welche Quelle kann Microsoft-365-Protokollereignisse liefern?
+  gold:
+  - m365
+  gold_de:
+  - m365
+- doc: docs/admin-integration.md
+  question: What kind of OAuth grant raises concern?
+  de: Welche OAuth-Freigabe ist verdächtig?
+  gold:
+  - unapproved
+  gold_de:
+  - nicht
+  - freigegeben\w*
+- doc: docs/admin-integration.md
+  question: What kind of mailbox forwarding raises concern?
+  de: Welche Postfachweiterleitung ist verdächtig?
+  gold:
+  - external
+  gold_de:
+  - extern\w*
+- doc: docs/admin-integration.md
+  question: Which class of detection is capped at HOLD for identity-only stories?
+  de: Bei welcher Erkennung werden reine Identitätsabläufe auf HOLD begrenzt?
+  gold:
+  - identity
+  gold_de:
+  - identität
+- doc: docs/admin-integration.md
+  question: How is a collector connected without exposing a network listener?
+  de: Wie verbindet man einen Collector ohne Netzwerk-Listener?
+  gold:
+  - socket
+  gold_de:
+  - socket
+- doc: docs/admin-integration.md
+  question: What happens when an event cannot be mapped?
+  de: Was passiert, wenn ein Ereignis nicht zugeordnet werden kann?
+  gold:
+  - drop\w*
+  gold_de:
+  - verworfen
+- doc: docs/admin-integration.md
+  question: Can sensors collect Kubernetes audit events?
+  de: Können Sensoren Kubernetes-Auditereignisse erfassen?
+  gold:
+  - kubernetes
+  - audit
+  gold_de:
+  - kubernetes
+  - audit
+- doc: docs/admin-integration.md
+  question: Which cloud infrastructure templates can administrators reuse?
+  de: Welche Infrastrukturvorlagen können Administratoren wiederverwenden?
+  gold:
+  - terraform
+  gold_de:
+  - terraform
+- doc: docs/admin-integration.md
+  question: Which command lists known ingest sources?
+  de: Welcher Befehl listet bekannte Ingest-Quellen auf?
+  gold:
+  - ingest
+  - list
+  gold_de:
+  - ingest
+  - list
+- doc: docs/admin-integration.md
+  question: Which command checks an ingest mapping?
+  de: Welcher Befehl prüft eine Ingest-Zuordnung?
+  gold:
+  - ingest
+  - check
+  gold_de:
+  - ingest
+  - check
+- doc: docs/admin-integration.md
+  question: What type of infrastructure is supported by Cilium Tetragon?
+  de: Welche Infrastruktur unterstützt Cilium Tetragon?
+  gold:
+  - kubernetes
+  gold_de:
+  - kubernetes
+- doc: docs/admin-integration.md
+  question: Does the guide expect administrators to keep their sensor configuration
+    site-specific?
+  de: Soll die Sensorkonfiguration laut Anleitung standortspezifisch bleiben?
+  gold:
+  - site
+  gold_de:
+  - standort\w*

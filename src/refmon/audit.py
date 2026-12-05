@@ -448,8 +448,24 @@ def run_audit(golden_dir: Path | None = None) -> AuditResult:
         keep(prompt)
     for notice in notifier.notices:
         keep(notice)
+    from .assistant.catalog import choose_agent, template_settings
+    from .assistant.chat import ChatRequest, VerdictFacts, messages_for
+
+    assistant = template_settings()
+    agent = choose_agent(assistant, "laptop", "explainer")
     for rec in pipeline.linker.records.values():
         keep(rec.story)
+        verdict = pipeline.judge(rec)
+        facts = VerdictFacts.from_story(
+            {
+                "decision": verdict.decision,
+                "failed": verdict.failed,
+                "roles": [event.actor.role for event in rec.events],
+                "origins": [event.attrs.get("source_class") for event in rec.events],
+                "signals": [signal.name for signal in verdict.signals],
+            }
+        )
+        keep(messages_for(ChatRequest(message="Explain the verdict"), agent, facts, []))
     for label in pipeline.tagger.labels.values():
         keep(label)
     for observed in pipeline.observe.buffer:

@@ -100,7 +100,7 @@ def _build_hub(args: argparse.Namespace):
     return NotificationHub(external=external, external_categories=parse_categories(args.notify_on))
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     prog_name = Path(sys.argv[0]).name if (sys.argv and sys.argv[0]) else "separ"
     if prog_name not in ("separ", "refmon"):
         prog_name = "separ"
@@ -147,6 +147,9 @@ def main(argv: list[str] | None = None) -> int:
         metavar="CIDR",
         help="the campus network (repeatable; required with --server). Nothing is built in",
     )
+    assistant = setup.add_mutually_exclusive_group()
+    assistant.add_argument("--no-assistant", action="store_true", help="skip local model setup")
+    assistant.add_argument("--assistant-model", help="download and verify a catalog model")
     setup.add_argument("--vpn-cidr", action="append", default=[], metavar="CIDR")
     setup.add_argument("--wlan-cidr", action="append", default=[], metavar="CIDR")
     setup.add_argument(
@@ -186,6 +189,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     rl.add_argument("--workdir", default=None, help="the daemon's work directory")
     rl.add_argument("--host", default="localhost")
+
+    permit = sub.add_parser("permit-hold", help="sign a desktop HOLD authorization")
+    permit.add_argument("hold_id")
+    permit.add_argument("--platform", required=True, choices=["endpoint", "server"])
+    permit.add_argument(
+        "--answer", required=True, choices=["stop", "continue", "confirm", "release"]
+    )
+    permit.add_argument("--boot", required=True)
+    permit.add_argument("--policy-digest", required=True)
+    permit.add_argument("--key", required=True)
+    permit.add_argument("--out", required=True)
 
     keygen = sub.add_parser("keygen")
     keygen.add_argument("keyfile")
@@ -418,7 +432,14 @@ def main(argv: list[str] | None = None) -> int:
         "(default: an hmac fingerprint only)",
     )
 
-    args = parser.parse_args(argv)
+    from .assistant.cli import add_commands
+
+    add_commands(sub)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         return _run(args)
     except (PolicyRejected, PermissionError, ValueError, OSError) as error:
@@ -431,6 +452,14 @@ def _run(args: argparse.Namespace) -> int:
         from .setup import run_setup
 
         return run_setup(args)
+    elif args.command in {"models", "chat"}:
+        from .assistant.cli import chat_command, models_command
+
+        return models_command(args) if args.command == "models" else chat_command(args)
+    elif args.command == "permit-hold":
+        from .hold_authorization import sign_hold
+
+        return sign_hold(args)
     elif args.command == "keygen":
         from .config import write_secret
 
