@@ -1,6 +1,6 @@
 # Separ
 
-![Separ. Deterministic protection. Local explanations.](docs/images/separ-banner-v3.png)
+![Separ — The Fire Shield Against Network Attacks](Separ.png)
 
 [![Desktop v3](https://img.shields.io/badge/Desktop-v3-0E7490)](app/)
 [![Headless core 2.4](https://img.shields.io/badge/Core-2.4-475569)](docs/v2.4-evaluation.md)
