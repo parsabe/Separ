@@ -16,7 +16,7 @@
   <a href="https://github.com/parsabe/Separ/releases/tag/v3.1"><img alt="Download and install" src="https://img.shields.io/badge/Download%20%26%20install-v3.1-0E7490?style=for-the-badge&logo=github&logoColor=white"></a>
   <a href="https://parsabe.com/separ/docs/"><img alt="Documentation" src="https://img.shields.io/badge/Documentation-parsabe.com-0E7490?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
   <!-- Paper: replace https://www.researchgate.net/ with the ResearchGate preprint link -->
-  <a href="https://www.researchgate.net/"><img alt="Paper (preprint on ResearchGate)" src="https://img.shields.io/badge/Paper-ResearchGate-00CCBB?style=for-the-badge&logo=researchgate&logoColor=white"></a>
+  <a href="https://www.researchgate.net/publication/418870518_Separ_A_Fire_Shield_Against_Network_Attacks"><img alt="Paper (preprint on ResearchGate)" src="https://img.shields.io/badge/Paper-ResearchGate-00CCBB?style=for-the-badge&logo=researchgate&logoColor=white"></a>
 </p>
 <p align="center">
   <a href="https://parsabe.com/separ/docs/assistant.html"><img alt="Local assistant" src="https://img.shields.io/badge/Local%20assistant-explain--only-334155?style=for-the-badge&logo=ollama&logoColor=white"></a>
