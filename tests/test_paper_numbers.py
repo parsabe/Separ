@@ -85,3 +85,8 @@ def test_the_audit_numbers(numbers):
     assert numbers["AudPass"] == "PASS"
     assert numbers["AudRawFindings"] == "0" and numbers["AudReversals"] == "0"
     assert int(numbers["AudControl"]) > 0 and numbers["AudReidOk"] == "0"
+
+
+def test_the_paper_has_no_open_todo():
+    text = (ROOT / "documentation" / "main.tex").read_text(encoding="utf-8")
+    assert "\\todo" not in text and "TODO" not in text

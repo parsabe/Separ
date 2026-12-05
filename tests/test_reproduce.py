@@ -143,6 +143,16 @@ def test_the_owner_decisions_of_round_2_and_nothing_more():
     assert findings(f"  {reported[0]}") == []
 
 
+def test_the_documentation_site_and_the_preprint_host_and_nothing_more():
+    """Owner request 2026-12-05: the docs at parsabe.com/separ/ and the ResearchGate preprint."""
+    for line in ("https://parsabe.com/separ/docs/", "https://parsabe.com/separ/docs/api.html",
+                 "https://www.researchgate.net/publication/1_Separ"):  # fmt: skip
+        assert findings(line) == [], line
+    for line in ("https://parsabe.com/other", "https://parsabe.com.evil.org/separ/",
+                 "https://researchgate.net.evil.org/x", "https://evil.org/parsabe.com/separ/"):  # fmt: skip
+        assert findings(line), line
+
+
 def test_the_repository_itself_has_no_content_findings():
     names = cp.own_names()
     assert cp.scan_tree(names) == []

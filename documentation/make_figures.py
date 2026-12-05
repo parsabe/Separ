@@ -673,106 +673,6 @@ def fig_weights() -> Path:
     return _save(fig, "fig_weights", FULL)
 
 
-def model_figures() -> list[Path]:
-    """Plot only completed comparison runs. Smoke checks are kept out of the paper figures."""
-    paths = sorted(DATA.glob("models-*.json"))
-    local = ROOT / "build" / "model-bench.json"
-    if local.is_file():
-        paths.append(local)
-    rows = {}
-    choices = {}
-    for path in paths:
-        result = json.loads(path.read_text(encoding="utf-8"))
-        if result.get("smoke"):
-            continue
-        choices.update(result.get("choices", {}))
-        for row in result["rows"]:
-            rows[row["tier"], row["agent"], row["model"], row["think"]] = row
-    if not rows:
-        return []
-    comparable = [r for r in rows.values() if r["peak_loaded_ram_bytes"] is not None]
-    blue, slate, cyan = "#0E7490", "#64748B", "#0891B2"
-    figures = []
-    fig, axis = plt.subplots(figsize=(FULL, 3.65))
-    for row in comparable:
-        x = row["peak_loaded_ram_bytes"] / 2**30
-        y = row["composite"]
-        selected = choices.get(row["tier"], {}).get(row["agent"], {})
-        labels = [
-            tag.title() for tag in ("recommended", "suggested") if selected.get(tag) == row["model"]
-        ]
-        axis.scatter(x, y, color=blue if labels else slate)
-        axis.annotate(
-            f"{row['tag']} {' / '.join(labels)}",
-            (x, y),
-            xytext=(3, 5),
-            textcoords="offset points",
-            fontsize=7,
-        )
-    front = sorted(
-        (r["peak_loaded_ram_bytes"] / 2**30, r["composite"])
-        for r in comparable
-        if not any(
-            other["peak_loaded_ram_bytes"] <= r["peak_loaded_ram_bytes"]
-            and other["composite"] >= r["composite"]
-            and (other["peak_loaded_ram_bytes"], other["composite"])
-            != (r["peak_loaded_ram_bytes"], r["composite"])
-            for other in comparable
-        )
-    )
-    if front:
-        axis.plot(*zip(*front, strict=True), color=cyan, linestyle="--", label="Pareto front")
-        axis.legend()
-    axis.set(xlabel="Peak loaded RAM allocation (GiB)", ylabel="Composite score")
-    figures.append((fig, "fig_models_pareto"))
-
-    labels = [
-        f"{r['tier']} · {r['tag']} · {r['agent']}" + (" (think)" if r["think"] else "")
-        for r in rows.values()
-    ]
-    positions = range(len(labels))
-    fig, axis = plt.subplots(figsize=(FULL, max(2.7, len(labels) * 0.26)))
-    for index, row in enumerate(rows.values()):
-        axis.plot([row["latency_p50_s"], row["latency_p95_s"]], [index, index], color=slate, lw=1)
-    axis.scatter([r["latency_p50_s"] for r in rows.values()], positions, color=blue, label="p50")
-    axis.scatter(
-        [r["latency_p95_s"] for r in rows.values()], positions, color=cyan, marker="D", label="p95"
-    )
-    axis.set(yticks=list(positions), yticklabels=labels, xlabel="Elapsed time (s)")
-    axis.legend()
-    figures.append((fig, "fig_models_latency"))
-
-    fig, axis = plt.subplots(figsize=(FULL, 3.65))
-    for row, label in zip(rows.values(), labels, strict=True):
-        if not row.get("faithfulness_ci"):
-            continue
-        x, y = row["hallucination"], row["faithfulness"]
-        lo_x, hi_x = row["hallucination_ci"]
-        lo_y, hi_y = row["faithfulness_ci"]
-        axis.errorbar(
-            x,
-            y,
-            xerr=[[max(0, x - lo_x)], [max(0, hi_x - x)]],
-            yerr=[[max(0, y - lo_y)], [max(0, hi_y - y)]],
-            color=blue,
-            marker="o",
-        )
-        axis.annotate(label, (x, y), xytext=(4, 5), textcoords="offset points", fontsize=6)
-    axis.set(
-        xlabel="Hallucination rate", ylabel="Fact recall", xlim=(-0.03, 1.03), ylim=(-0.03, 1.03)
-    )
-    figures.append((fig, "fig_models_faithfulness"))
-    OUT.mkdir(parents=True, exist_ok=True)
-    outputs = []
-    for fig, name in figures:
-        path = OUT / (name + ".png")
-        fig.savefig(path, dpi=200)
-        fig.savefig(path.with_suffix(".pdf"))
-        plt.close(fig)
-        outputs.append(path)
-    return outputs
-
-
 FIGURES = [
     fig_rounds,
     fig_outcomes,
@@ -789,8 +689,6 @@ def main() -> int:
     _setup()
     for build in FIGURES:
         print(build().relative_to(ROOT))
-    for path in model_figures():
-        print(path.relative_to(ROOT))
     return 0
 
 

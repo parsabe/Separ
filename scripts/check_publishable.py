@@ -90,6 +90,8 @@ OK_URL = re.compile(
     r"^https?://(?:docs\.ollama\.com|gemma\.ai|serde\.rs|sqlite\.org)(?:[/?#:]|$)|"
     r"^https?://huggingface\.co/(?:Qwen/Qwen3\.5-4B|ibm-granite/granite-4\.1-3b)(?:[/?#:]|$)|"
     r"^https?://openai\.com/index/introducing-gpt-oss(?:[/?#:]|$)|"
+    # owner request 2026-12-05: the project's documentation site and the paper's preprint host
+    r"^https?://parsabe\.com/separ(?:[/?#]|$)|^https?://(?:www\.)?researchgate\.net(?:[/?#:]|$)|"
     # the verbatim GPL-3.0 text in LICENSE
     r"//fsf\.org/|//www\.gnu\.org/licenses/"
 )

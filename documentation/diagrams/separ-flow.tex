@@ -49,7 +49,7 @@
   \node[rm block, minimum width=24mm] (blk) at (10.7,-7.75) {BLOCK};
   \draw[rm flow] (scr.south -| blk.north) -- node[rm lbl, align=center] {$L \ge -3.91$ and a\\Contract signal} (blk.north);
   \draw[rm flow] (scr.west) -| node[rm lbl, align=center, pos=0.75] {$L < -4.94$} (alw.north);
-  \draw[rm flow] (scr.south -| hld.north) -- node[rm lbl, align=center] {$L \ge -4.94$, or no\\Contract signal} (hld.north);
+  \draw[rm flow] (scr.south -| hld.north) -- node[rm lbl, align=center] {$L \ge -4.94$; also $L \ge -3.91$\\without a Contract signal} (hld.north);
   \draw[rm flow] (ovr.south) |- node[rm lbl, align=center, pos=0.35] {\textbf{yes}: canary, protected\\asset, attack on Separ\\(trusted source: ALLOW)} (blk.east);
 
   % ---- 7: gate (the mode) -------------------------------------------------------------------

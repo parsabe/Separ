@@ -1,18 +1,18 @@
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Who decides ALLOW, HOLD or BLOCK in Separ?
   de: Wer entscheidet in Separ über ALLOW, HOLD und BLOCK?
   gold:
   - pipeline
   gold_de:
   - pipeline
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: What does Separ's Observe stage do to raw content?
   de: Was macht die Observe-Stufe von Separ mit Rohinhalten?
   gold:
   - hmac
   gold_de:
   - hmac
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: What three questions does Separ ask?
   de: Welche drei Fragen stellt Separ?
   gold:
@@ -23,49 +23,49 @@
   - herkunft
   - vertrag
   - wirkung
-- doc: README.md
+- doc: docs/design-decisions.md
   question: How many stages are in Separ's pipeline?
   de: Wie viele Stufen hat Separs Pipeline?
   gold:
   - six
   gold_de:
   - sechs
-- doc: README.md
+- doc: docs/design-decisions.md
   question: Which stage applies the decision thresholds?
   de: Welche Stufe wendet die Entscheidungsschwellen an?
   gold:
   - gate
   gold_de:
   - gate
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which stage applies containment actions?
   de: Welche Stufe wendet Eindämmungsmaßnahmen an?
   gold:
   - contain
   gold_de:
   - contain
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which stage groups observations into stories?
   de: Welche Stufe verbindet Beobachtungen zu Abläufen?
   gold:
   - link
   gold_de:
   - link
-- doc: README.md
+- doc: docs/design-decisions.md
   question: What does Tag track across events?
   de: Was verfolgt Tag über mehrere Ereignisse hinweg?
   gold:
   - provenance
   gold_de:
   - herkunft
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Where should the administrative private key be stored?
   de: Wo sollte der private Administratorschlüssel aufbewahrt werden?
   gold:
   - admin
   gold_de:
   - admin
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which GUI command opens the Separ dashboard?
   de: Welcher Befehl öffnet Separs Dashboard?
   gold:
@@ -74,7 +74,7 @@
   gold_de:
   - separ
   - gui
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which CLI command generates the signed policy?
   de: Mit welchem CLI-Befehl wird die signierte Richtlinie erstellt?
   gold:
@@ -83,63 +83,63 @@
   gold_de:
   - separ
   - setup
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which CLI command checks the host for rootkits?
   de: Wie prüft man den Host auf Rootkits?
   gold:
   - scan-rootkit
   gold_de:
   - scan-rootkit
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which CLI command performs a privacy audit?
   de: Welcher CLI-Befehl führt ein Datenschutzaudit aus?
   gold:
   - audit
   gold_de:
   - audit
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which Linux package format is used on Debian?
   de: Welches Linux-Paketformat wird für Debian verwendet?
   gold:
   - deb
   gold_de:
   - deb
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which native package format is used on Fedora?
   de: Welches native Paketformat wird für Fedora verwendet?
   gold:
   - rpm
   gold_de:
   - rpm
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which package manager installs a local Debian package?
   de: Welcher Paketmanager installiert ein lokales Debian-Paket?
   gold:
   - apt
   gold_de:
   - apt
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which package manager installs Separ on Fedora?
   de: Welcher Paketmanager installiert Separ auf Fedora?
   gold:
   - dnf
   gold_de:
   - dnf
-- doc: README.md
+- doc: docs/progress.md
   question: Which script installs Separ on an unsupported Linux distro?
   de: Mit welchem Skript wird Separ auf einer anderen Linux-Distribution installiert?
   gold:
   - install\.sh
   gold_de:
   - install\.sh
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: What does a signed policy let the daemon verify?
   de: Was kann der Dienst mit einer signierten Richtlinie prüfen?
   gold:
   - signature
   gold_de:
   - signatur
-- doc: README.md
+- doc: it-service-desk/guide.tex
   question: Which command reloads the policy after an admin signs it?
   de: Welcher Befehl lädt die Richtlinie nach der Signatur neu?
   gold:
@@ -263,12 +263,12 @@
   gold_de:
   - eingeschränkt
 - doc: it-service-desk/guide.tex
-  question: Which package should Windows users use for local dashboards?
-  de: Welches Paket nutzen Windows-Anwender für das lokale Dashboard?
+  question: Which installer should Windows users use for local dashboards?
+  de: Welches Installationsprogramm nutzen Windows-Anwender für das lokale Dashboard?
   gold:
-  - msi
+  - setup\.exe
   gold_de:
-  - msi
+  - setup\.exe
 - doc: it-service-desk/guide.tex
   question: Which local inference runtime does the assistant use?
   de: Welche lokale Laufzeit verwendet der Assistent?

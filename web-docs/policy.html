@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy, keys and modes · Separ documentation</title>
+<meta name="description" content="The signed policy, the admin key, separ setup, modes, policy sections, learning and key rotation.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('separ-docs-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page-policy">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" aria-label="Open navigation" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="28" height="28">Separ <span class="docs">Docs</span></a>
+  <span class="version">v3.1.0</span>
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <label class="sr-only" for="q">Search the documentation</label>
+    <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+    <div class="search-results" role="listbox"></div>
+  </div>
+  <div class="top-links">
+    <a class="icon-btn" href="https://github.com/parsabe/Separ/releases" title="Downloads"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="label">Download</span></a>
+    <a class="icon-btn" href="https://github.com/parsabe/Separ" title="Source code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span class="label">Source</span></a>
+    <button class="icon-btn theme-btn" type="button" aria-label="Switch between light and dark theme" title="Light / dark">
+      <span class="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="Documentation">
+<div class="nav-group"><h4>Getting started</h4>
+<a href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Overview</span></a>
+<a href="introduction.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Introduction</span></a>
+<a href="quick-start.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Quick start</span></a>
+<a href="installation.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Installation</span></a>
+</div>
+<div class="nav-group"><h4>Concepts</h4>
+<a href="how-it-works.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span>How Separ decides</span></a>
+<a href="policy.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m15 8 2 2"/></svg><span>Policy, keys and modes</span></a>
+</div>
+<div class="nav-group"><h4>Guides</h4>
+<a href="desktop.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg><span>Desktop app</span></a>
+<a href="guard.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command guard</span></a>
+<a href="browser.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M6 6.5h.01"/><path d="M9 6.5h.01"/></svg><span>Browser protection</span></a>
+<a href="sensors.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg><span>Sensors and logins</span></a>
+<a href="deception.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Decoys and canaries</span></a>
+<a href="rootkit.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg><span>Rootkit scanner</span></a>
+<a href="assistant.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Local AI assistant</span></a>
+<a href="attack-lab.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6"/><path d="M10 3v6L4.5 19A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><span>Attack lab</span></a>
+</div>
+<div class="nav-group"><h4>Deployment</h4>
+<a href="networks.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Networks and servers</span></a>
+<a href="operations.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Monitoring and alerts</span></a>
+<a href="privacy.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Privacy and data</span></a>
+</div>
+<div class="nav-group"><h4>Reference</h4>
+<a href="cli.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command line</span></a>
+<a href="api.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg><span>HTTP API</span></a>
+<a href="files.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span>Files and paths</span></a>
+</div>
+<div class="nav-group"><h4>Help</h4>
+<a href="troubleshooting.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Troubleshooting</span></a>
+<a href="faq.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>FAQ</span></a>
+<a href="changelog.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Release notes</span></a>
+</div>
+</nav>
+<main class="content" id="main">
+<article class="doc">
+<div class="breadcrumb"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Concepts</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span>Policy, keys and modes</span></div>
+
+<h1>Policy, keys and modes</h1>
+<p class="lead">Everything Separ decides comes from one signed policy. The admin signs it with a private
+key; the daemon only verifies. This page covers creating, changing, distributing and rotating it.</p>
+
+<h2 id="how-signing-works">How signing works<a class="anchor" href="#how-signing-works" aria-label="Link to this section">#</a></h2>
+
+<ul>
+  <li><code>separ setup</code> creates an Ed25519 key pair. The private key
+  (<code>~/.separ-admin/admin.key</code>, mode 0600) signs; the public key (<code>admin.pub</code>) verifies.</li>
+  <li>The daemon reads <code>policy.yaml</code> and <code>admin.pub</code>, checks the signature and refuses to start
+  without a valid one. A tampered policy is rejected and the last valid policy stays in force.</li>
+  <li>No API call, dashboard button or daemon code can change or sign the policy.</li>
+</ul>
+
+<h2 id="create-a-policy-with-setup">Create a policy with setup<a class="anchor" href="#create-a-policy-with-setup" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line"><span class="c"># a laptop or workstation: per-user policy in ~/.config/separ/</span></span>
+<span class="line">separ setup --laptop</span>
+<span class="line"></span>
+<span class="line"><span class="c"># a server: the system policy in /etc/separ/, your campus networks named explicitly</span></span>
+<span class="line">sudo separ setup --server --mode observe --campus-cidr &lt;campus/16&gt; \</span>
+<span class="line">     --vpn-cidr &lt;vpn/16&gt; --wlan-cidr &lt;wlan/16&gt; --mail-domain example.edu</span></code></pre></div>
+
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td class="wrap"><code>--server</code> / <code>--laptop</code></td><td class="wrap">the profile: campus server infrastructure or a personal endpoint</td></tr><tr><td class="wrap"><code>--mode {observe,block,warn}</code></td><td class="wrap">the initial mode (default <code>observe</code>)</td></tr><tr><td class="wrap"><code>--config-dir DIR</code></td><td class="wrap">where the daemon reads <code>policy.yaml</code> and <code>admin.pub</code> (default <code>/etc/separ</code> as root, else <code>$XDG_CONFIG_HOME/separ</code>)</td></tr><tr><td class="wrap"><code>--campus-cidr CIDR</code></td><td class="wrap">your campus network; repeatable; required with <code>--server</code> — nothing is built in</td></tr><tr><td class="wrap"><code>--vpn-cidr</code>, <code>--wlan-cidr</code></td><td class="wrap">your VPN pool and WLAN ranges</td></tr><tr><td class="wrap"><code>--mail-domain</code></td><td class="wrap">the internal mail domain; forwarding elsewhere counts as forwarding outside</td></tr><tr><td class="wrap"><code>--assistant-model ID</code> / <code>--no-assistant</code></td><td class="wrap">download and verify a catalog model, or skip the assistant</td></tr><tr><td class="wrap"><code>--key KEY</code></td><td class="wrap">the private signing key (created if missing)</td></tr></tbody></table></div>
+
+
+<h2 id="key-custody">Key custody<a class="anchor" href="#key-custody" aria-label="Link to this section">#</a></h2>
+
+<div class="callout danger"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><div><span class="title">The private key is the crown jewel</span><p>Whoever holds <code>admin.key</code> can sign a policy that switches Separ to observe mode or allows anything. Keep it on the admin workstation, never on a protected machine, with an offline backup (for example an encrypted USB stick in a safe).</p></div></div>
+
+<p>Protected machines receive only <code>policy.yaml</code> and <code>admin.pub</code>. A typical
+distribution step:</p>
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">scp tubaf-policy/policy.yaml tubaf-policy/admin.pub &lt;host&gt;:</span>
+<span class="line">sudo install -o root -g root -m 0644 policy.yaml /etc/separ/policy.yaml</span>
+<span class="line">sudo install -o root -g root -m 0644 admin.pub /etc/separ/admin.pub</span>
+<span class="line">separ policy show --policy /etc/separ/policy.yaml     <span class="c"># signature, mode, digest</span></span>
+<span class="line">sudo systemctl enable --now separ.service</span></code></pre></div>
+
+<p>The daemon refuses a policy or key that is a symlink, not owned by root, or writable by group or others.
+A per-user daemon uses <code>/etc/separ</code> whenever it holds a policy; otherwise it falls back to
+<code>~/.config/separ/</code>, reported as degraded protection.</p>
+
+<h2 id="change-the-mode-or-the-policy">Change the mode or the policy<a class="anchor" href="#change-the-mode-or-the-policy" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ policy show                                   <span class="c"># signature, mode, digest, scope</span></span>
+<span class="line">separ policy set-mode warn --key ~/.separ-admin/admin.key</span>
+<span class="line">separ policy sign --policy policy.yaml --key ~/.separ-admin/admin.key   <span class="c"># after editing</span></span>
+<span class="line">separ reload                                        <span class="c"># or: sudo systemctl reload separ</span></span></code></pre></div>
+
+<p>Reloading only re-reads and verifies the file. A rejected file leaves the last valid policy in force,
+and <code>separ health</code> reports <em>Policy rejected</em>.</p>
+
+<h3 id="rolling-out-the-modes">Rolling out the modes<a class="anchor" href="#rolling-out-the-modes" aria-label="Link to this section">#</a></h3>
+
+<ol class="steps"><li><strong>Observe</strong><p>Two weeks or so. Separ judges and logs; nothing is stopped. Count would-hold and would-block stories per user and week.</p></li><li><strong>Warn</strong><p>Users see a notice, nothing is stopped. Move on when routine work causes no would-block that policy cannot fix, and about one would-hold per user and week at most.</p></li><li><strong>Block</strong><p>After a further period in warn mode meeting the same targets, a decision on pasted install commands (they will be blocked), and an agreed response process.</p></li></ol>
+
+
+<h2 id="what-the-policy-contains">What the policy contains<a class="anchor" href="#what-the-policy-contains" aria-label="Link to this section">#</a></h2>
+
+<div class="table-wrap"><table><thead><tr><th>Section</th><th>Purpose</th></tr></thead><tbody><tr><td class="wrap"><code>mode</code></td><td class="wrap">observe, warn or block</td></tr><tr><td class="wrap"><code>thresholds</code>, <code>decisions</code></td><td class="wrap">label strength, half-life, story window, hold timeouts</td></tr><tr><td class="wrap"><code>destinations</code></td><td class="wrap">named network classes (campus, vpn, package_index, db_server…) matched on host or CIDR; <code>trusted</code> and <code>internal</code> flags</td></tr><tr><td class="wrap"><code>trusted_sources</code></td><td class="wrap">sources whose content creates no label — list only what you would run anything from</td></tr><tr><td class="wrap"><code>contracts</code></td><td class="wrap">what each role may exec, write, connect to and read</td></tr><tr><td class="wrap"><code>executables</code></td><td class="wrap">named program classes for <code>may_exec</code></td></tr><tr><td class="wrap"><code>protected_assets</code>, <code>canaries</code></td><td class="wrap">credential stores, secret paths, decoys</td></tr><tr><td class="wrap"><code>identity</code></td><td class="wrap">internal mail domains, approved apps, login baselines</td></tr><tr><td class="wrap"><code>rules</code>, <code>exceptions</code></td><td class="wrap">per-rule modes; scoped, expiring exceptions with a reason</td></tr><tr><td class="wrap"><code>threat_lists</code></td><td class="wrap">host lists, confirmed inside Observe</td></tr><tr><td class="wrap"><code>math</code></td><td class="wrap">prior, costs, weights, statistical test parameters</td></tr><tr><td class="wrap"><code>assistant</code></td><td class="wrap">the model catalog and digests for the local assistant</td></tr><tr><td class="wrap"><code>signature</code></td><td class="wrap">the detached Ed25519 signature</td></tr></tbody></table></div>
+
+<div class="codeblock"><div class="code-head"><span>policy.yaml (excerpt)</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">identity:</span>
+<span class="line">  internal_mail_domains: [example.edu]</span>
+<span class="line">  approved_apps: [Zoom, Moodle, Nextcloud]</span>
+<span class="line">destinations:</span>
+<span class="line">  - {name: campus, internal: true, match: {cidr: [&lt;campus-cidr&gt;]}}</span>
+<span class="line">  - {name: vpn,    internal: true, match: {cidr: [&lt;vpn-cidr&gt;]}}</span>
+<span class="line">  - {name: package_mirror, trusted: true, match: {host: [pypi.org, files.pythonhosted.org]}}</span>
+<span class="line">exceptions:</span>
+<span class="line">  - {id: X-CI-01, reason: "CI deploys node agents", scope: {role: ci_deployer},</span>
+<span class="line">     disables: [R-EFF-PERSIST], expires: 2027-06-30}</span></code></pre></div>
+
+<div class="callout warning"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div><p>Never list a git host, a pastebin or anything where anyone can publish as a trusted source: any lure can point there.</p></div></div>
+
+
+<h2 id="learning-contracts">Learning contracts<a class="anchor" href="#learning-contracts" aria-label="Link to this section">#</a></h2>
+
+<p>Instead of writing contracts by hand, let Separ count what each role really does on recorded,
+benign events and propose a contract. Nothing activates by itself:</p>
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ learn policy.yaml admin.pub proposal.json events-*.jsonl   <span class="c"># count, write a proposal</span></span>
+<span class="line">separ approve --by "A. Admin" proposal.json                       <span class="c"># a person approves changes</span></span>
+<span class="line">separ apply policy.yaml proposal.json policy.new.yaml ~/.separ-admin/admin.key   <span class="c"># merge and sign</span></span></code></pre></div>
+
+<p><code>approve --only ID…</code> approves selected changes; <code>--relax</code> also approves changes that
+loosen a contract. Learned contracts are only enforced once their baseline is mature.</p>
+
+<h2 id="rotating-the-key">Rotating the key<a class="anchor" href="#rotating-the-key" aria-label="Link to this section">#</a></h2>
+
+<p>There is no revocation list. If the key is lost, policies already installed keep working but nothing
+can be signed: create a new key and policy (<code>separ setup</code> with a new <code>--key</code> path and
+<code>--config-dir</code>), install the new <code>admin.pub</code> and <code>policy.yaml</code> on every machine
+and reload. If the key is <em>stolen</em>, do the same on every machine at once, compare the digest
+<code>separ policy show</code> prints with the one you signed, and report the incident.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="how-it-works.html"><small><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Previous</small>How Separ decides</a><a class="next" href="desktop.html"><small>Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></small>Desktop app</a></nav>
+<footer class="footer">Separ 3.1.0 · GPL-3.0-or-later · <a href="https://github.com/parsabe/Separ">github.com/parsabe/Separ</a></footer>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><h4>On this page</h4><a href="#how-signing-works">How signing works</a><a href="#create-a-policy-with-setup">Create a policy with setup</a><a href="#key-custody">Key custody</a><a href="#change-the-mode-or-the-policy">Change the mode or the policy</a><a href="#rolling-out-the-modes" class="sub">Rolling out the modes</a><a href="#what-the-policy-contains">What the policy contains</a><a href="#learning-contracts">Learning contracts</a><a href="#rotating-the-key">Rotating the key</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

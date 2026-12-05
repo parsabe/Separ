@@ -293,6 +293,9 @@ def policy_numbers(m: Macros) -> None:
     m.add("OriginThreshold", f"{p.thresholds.origin_strength:g}")
     m.add("EntropyMax", f"{mm.entropy_max_bits:g}")
     m.add("Weights", len(mm.weights))
+    from refmon.schemas.common import EventType
+
+    m.add("EventTypes", len(EventType))
     w = mm.weights
     for key, name in (("origin_external", "WOrigin"), ("contract_external_exec", "WExtExec"),
                       ("contract_web_worker_exec", "WWebWorkerExec"), ("effect_fetch", "WFetch"),

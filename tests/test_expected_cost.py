@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from refmon.calculus import evidence as calc
@@ -66,8 +66,14 @@ def test_the_boundaries_are_where_the_cheapest_action_changes(costs, h):
     else:
         assert hold_at < block_at
         assert decide(hold_at - eps) is Decision.ALLOW
-        assert decide(hold_at + eps) is Decision.HOLD
         assert decide(block_at - eps) is Decision.HOLD
+        # Inside the hold window a hold is cheapest. With a tiny catch rate the window can be so
+        # narrow that its cost advantage is below rounding; such near-ties go to the milder action
+        # by design (calc.cheapest), so only windows with a real advantage are checked.
+        mid = (hold_at + block_at) / 2
+        table = calc.expected_costs(calc.probability(mid), costs, h)
+        assume(not math.isclose(table[Decision.HOLD], table[Decision.ALLOW]))
+        assert decide(mid) is Decision.HOLD
 
 
 def test_exact_ties_go_to_the_milder_action():

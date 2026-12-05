@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensors and logins · Separ documentation</title>
+<meta name="description" content="Connect Tetragon, Falco, SSH, SSO, mail and Kubernetes logs with mapping files; hacked-account detection.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('separ-docs-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page-sensors">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" aria-label="Open navigation" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="28" height="28">Separ <span class="docs">Docs</span></a>
+  <span class="version">v3.1.0</span>
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <label class="sr-only" for="q">Search the documentation</label>
+    <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+    <div class="search-results" role="listbox"></div>
+  </div>
+  <div class="top-links">
+    <a class="icon-btn" href="https://github.com/parsabe/Separ/releases" title="Downloads"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="label">Download</span></a>
+    <a class="icon-btn" href="https://github.com/parsabe/Separ" title="Source code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span class="label">Source</span></a>
+    <button class="icon-btn theme-btn" type="button" aria-label="Switch between light and dark theme" title="Light / dark">
+      <span class="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="Documentation">
+<div class="nav-group"><h4>Getting started</h4>
+<a href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Overview</span></a>
+<a href="introduction.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Introduction</span></a>
+<a href="quick-start.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Quick start</span></a>
+<a href="installation.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Installation</span></a>
+</div>
+<div class="nav-group"><h4>Concepts</h4>
+<a href="how-it-works.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span>How Separ decides</span></a>
+<a href="policy.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m15 8 2 2"/></svg><span>Policy, keys and modes</span></a>
+</div>
+<div class="nav-group"><h4>Guides</h4>
+<a href="desktop.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg><span>Desktop app</span></a>
+<a href="guard.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command guard</span></a>
+<a href="browser.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M6 6.5h.01"/><path d="M9 6.5h.01"/></svg><span>Browser protection</span></a>
+<a href="sensors.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg><span>Sensors and logins</span></a>
+<a href="deception.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Decoys and canaries</span></a>
+<a href="rootkit.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg><span>Rootkit scanner</span></a>
+<a href="assistant.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Local AI assistant</span></a>
+<a href="attack-lab.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6"/><path d="M10 3v6L4.5 19A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><span>Attack lab</span></a>
+</div>
+<div class="nav-group"><h4>Deployment</h4>
+<a href="networks.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Networks and servers</span></a>
+<a href="operations.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Monitoring and alerts</span></a>
+<a href="privacy.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Privacy and data</span></a>
+</div>
+<div class="nav-group"><h4>Reference</h4>
+<a href="cli.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command line</span></a>
+<a href="api.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg><span>HTTP API</span></a>
+<a href="files.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span>Files and paths</span></a>
+</div>
+<div class="nav-group"><h4>Help</h4>
+<a href="troubleshooting.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Troubleshooting</span></a>
+<a href="faq.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>FAQ</span></a>
+<a href="changelog.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Release notes</span></a>
+</div>
+</nav>
+<main class="content" id="main">
+<article class="doc">
+<div class="breadcrumb"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guides</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span>Sensors and logins</span></div>
+
+<h1>Sensors and logins</h1>
+<p class="lead">On its own the daemon sees only what is sent to it. Connect a kernel sensor or login log
+and it sees the whole server — without writing code: a YAML mapping file turns one line of sensor output
+into one Separ event.</p>
+
+<h2 id="templates">Templates<a class="anchor" href="#templates" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ ingest list</span></code></pre></div>
+
+<div class="table-wrap"><table><thead><tr><th>Template</th><th>Sensor</th><th>Gives Separ</th></tr></thead><tbody><tr><td class="wrap"><code>tetragon.yaml</code></td><td class="wrap">Cilium Tetragon</td><td class="wrap">every process start and outbound connection; container roles from the image</td></tr><tr><td class="wrap"><code>falco.yaml</code></td><td class="wrap">Falco JSON alerts</td><td class="wrap">the processes, connections and file writes Falco's rules match</td></tr><tr><td class="wrap"><code>sshd-journald.yaml</code></td><td class="wrap">OpenSSH via <code>journalctl -o json</code></td><td class="wrap">SSH logins, failed and invalid-user attempts</td></tr><tr><td class="wrap"><code>keycloak.yaml</code></td><td class="wrap">Keycloak event listener</td><td class="wrap">SSO logins and login errors</td></tr><tr><td class="wrap"><code>shibboleth-idp.yaml</code></td><td class="wrap">Shibboleth IdP <code>idp-audit.log</code></td><td class="wrap">successful SSO logins</td></tr><tr><td class="wrap"><code>m365-audit.yaml</code></td><td class="wrap">Microsoft 365 unified audit log</td><td class="wrap">sign-ins, failures, mailbox forwarding, app consents</td></tr><tr><td class="wrap"><code>postfix-dovecot.yaml</code></td><td class="wrap">Dovecot and Postfix via journald</td><td class="wrap">IMAP/POP logins, auth and SMTP SASL failures</td></tr><tr><td class="wrap"><code>k8s-audit.yaml</code></td><td class="wrap">Kubernetes audit log</td><td class="wrap">pod exec, privileged and host-mounting pods, RBAC bindings, DaemonSets, CronJobs, secret reads</td></tr></tbody></table></div>
+
+<p>The templates live in <code>/etc/separ/mappings/</code>. They are starting points written against each
+system's documented output and tested on synthetic samples; check them against your own sensor (below).</p>
+
+<h2 id="adjust-a-mapping">Adjust a mapping<a class="anchor" href="#adjust-a-mapping" aria-label="Link to this section">#</a></h2>
+
+<ul>
+  <li><strong><code>tables.roles</code></strong> maps a program name to a role, and the role decides the contract:
+  <code>php-fpm</code> → <code>web_worker</code> means a PHP worker that starts a shell breaks its contract.</li>
+  <li><strong><code>path_group</code>, <code>web_root</code>, <code>executable</code></strong> classify raw paths with regex tables.</li>
+  <li><strong><code>provides</code></strong> names the capabilities the sensor really supplies (for example
+  <code>process_ancestry</code>, <code>network_connections</code>). Anything the policy relies on that no sensor provides is reported as degraded protection — so be honest.</li>
+</ul>
+<p>The mapping language: paths like <code>a.b.c</code>, <code>a[b.c]</code> and <code>a.0</code>; values as literals,
+templates (<code>"{x}@{y}"</code>) or <code>{from: path}</code> with <code>map</code>, <code>default</code>,
+<code>regex</code>, <code>classify</code>, <code>find</code>, <code>first</code>, <code>prefix</code>, <code>basename</code>,
+<code>strip_version</code>, <code>lower</code> and <code>as</code>; the first rule whose <code>match</code> holds builds the event;
+formats <code>json</code>, <code>kv</code> or <code>delimited</code>.</p>
+
+<h2 id="check-it-safely">Check it safely<a class="anchor" href="#check-it-safely" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ ingest check my-falco.yaml --input /tmp/falco-sample.jsonl --judge</span></code></pre></div>
+
+<p>For each line it prints the outcome (<code>mapped</code>, <code>unmatched</code>, <code>unparsable</code>,
+<code>invalid</code>), the event type, the role, the attribute keys and the <em>length</em> of the content —
+never the content itself. <code>--judge</code> also shows each story's decision. Delete the sample afterwards.</p>
+
+<h2 id="run-it">Run it<a class="anchor" href="#run-it" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>/etc/separ/ingest.yaml</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">sensors:</span>
+<span class="line">  - mapping: /etc/separ/mappings/tetragon.yaml</span>
+<span class="line">    source: {socket: /run/separ/tetragon.sock}</span>
+<span class="line">  - mapping: /etc/separ/mappings/sshd-journald.yaml</span>
+<span class="line">    source: {socket: /run/separ/sshd.sock}</span>
+<span class="line">  - mapping: /etc/separ/mappings/falco.yaml</span>
+<span class="line">    source: {file: /var/log/falco/events.json}</span></code></pre></div>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ serve --ingest /etc/separ/ingest.yaml</span>
+<span class="line">tetra getevents -o json | socat - UNIX-CONNECT:/run/separ/tetragon.sock</span>
+<span class="line">journalctl -o json -f _COMM=sshd _COMM=sshd-session | socat - UNIX-CONNECT:/run/separ/sshd.sock</span></code></pre></div>
+
+<ul>
+  <li><strong>Prefer a socket.</strong> Separ creates it with mode 0600 and nothing raw touches the disk.</li>
+  <li><strong>A file</strong> is followed from its end and across rotation; it is the sensor's own log, under your retention rules.</li>
+  <li><strong>Health:</strong> a sensor that stops raises a critical <em>Sensor stopped</em> alert. Lines that do not map are counted, never judged.</li>
+</ul>
+<p>The system unit already passes <code>--ingest /etc/separ/ingest.yaml</code>.</p>
+
+<h2 id="hacked-account-detection">Hacked-account detection<a class="anchor" href="#hacked-account-detection" aria-label="Link to this section">#</a></h2>
+
+<p>Every account is its own actor with a counted baseline of the network classes it logs in from:</p>
+<div class="table-wrap"><table><thead><tr><th>What happens</th><th>Signal</th></tr></thead><tbody><tr><td class="wrap">login from a network class the account never used (after <code>min_logins</code>)</td><td class="wrap"><code>contract_surprisal</code></td></tr><tr><td class="wrap"><code>failure_burst</code> failed attempts within <code>burst_window</code> (guessing, MFA fatigue)</td><td class="wrap"><code>effect_credential</code></td></tr><tr><td class="wrap">a mailbox rule forwarding outside <code>internal_mail_domains</code></td><td class="wrap"><code>effect_exfil</code>, <code>effect_persist</code></td></tr><tr><td class="wrap">consent to an app not on <code>approved_apps</code></td><td class="wrap"><code>effect_persist</code></td></tr><tr><td class="wrap">any attempt on a decoy account</td><td class="wrap">canary override: block</td></tr><tr><td class="wrap">login from an address on a threat list</td><td class="wrap"><code>effect_threat_list_hit</code></td></tr></tbody></table></div>
+
+<ul>
+  <li><strong>Never more than a hold.</strong> A story made only of logins and mail events is held at most (“was this you?”);
+  an enforced hold pauses that account's session, never locks the account.</li>
+  <li><strong>Observe first.</strong> These rules start in observe mode for <code>identity_provider</code> and <code>mail_server</code>;
+  switch them to <code>mode: block</code> in the signed policy after a pilot.</li>
+  <li><strong>Addresses are not kept.</strong> A login's source address becomes a named class (<code>campus</code>, <code>vpn</code>) or a keyed /16 bucket.</li>
+</ul>
+
+<h2 id="containers-kubernetes-and-terraform">Containers, Kubernetes and Terraform<a class="anchor" href="#containers-kubernetes-and-terraform" aria-label="Link to this section">#</a></h2>
+
+<div class="table-wrap"><table><thead><tr><th>Role</th><th>May</th><th>May not</th></tr></thead><tbody><tr><td class="wrap"><code>k8s_api_client</code></td><td class="wrap">ordinary API use</td><td class="wrap">exec into pods, DaemonSets, CronJobs, webhooks, privileged pods, RBAC bindings, read secrets</td></tr><tr><td class="wrap"><code>k8s_admin</code></td><td class="wrap">all of that</td><td class="wrap">—</td></tr><tr><td class="wrap"><code>ci_deployer</code></td><td class="wrap">create workloads</td><td class="wrap">exec into pods, change privilege, read secrets</td></tr><tr><td class="wrap"><code>container_workload</code></td><td class="wrap">its work</td><td class="wrap">read tokens or credentials, change privilege</td></tr><tr><td class="wrap"><code>iac_tool</code> (terraform, tofu)</td><td class="wrap">providers, git, ssh, its registry and cloud API, its state</td><td class="wrap">anything else (a <code>local-exec</code>), other connections, persistence</td></tr></tbody></table></div>
+
+<p>The cloud metadata service (169.254.169.254) is in no contract, so every connection there is a
+<code>fetch</code>. Name your own cloud API hosts in the <code>cloud_api</code> destination.</p>
+
+<h2 id="not-covered-yet">Not covered yet<a class="anchor" href="#not-covered-yet" aria-label="Link to this section">#</a></h2>
+
+<ul>
+  <li>A login and the processes that follow it on the same server are separate stories.</li>
+  <li>A container escape without an API call is seen only by what the process does next on the host.</li>
+  <li>The templates were tested on synthetic samples, not real sensor output — that is what <code>ingest check</code> is for.</li>
+</ul>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="browser.html"><small><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Previous</small>Browser protection</a><a class="next" href="deception.html"><small>Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></small>Decoys and canaries</a></nav>
+<footer class="footer">Separ 3.1.0 · GPL-3.0-or-later · <a href="https://github.com/parsabe/Separ">github.com/parsabe/Separ</a></footer>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><h4>On this page</h4><a href="#templates">Templates</a><a href="#adjust-a-mapping">Adjust a mapping</a><a href="#check-it-safely">Check it safely</a><a href="#run-it">Run it</a><a href="#hacked-account-detection">Hacked-account detection</a><a href="#containers-kubernetes-and-terraform">Containers, Kubernetes and Terraform</a><a href="#not-covered-yet">Not covered yet</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring and alerts · Separ documentation</title>
+<meta name="description" content="Health checks, notifications, heartbeat, self-tests, logs and an observe-mode pilot.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('separ-docs-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page-operations">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" aria-label="Open navigation" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="28" height="28">Separ <span class="docs">Docs</span></a>
+  <span class="version">v3.1.0</span>
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <label class="sr-only" for="q">Search the documentation</label>
+    <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+    <div class="search-results" role="listbox"></div>
+  </div>
+  <div class="top-links">
+    <a class="icon-btn" href="https://github.com/parsabe/Separ/releases" title="Downloads"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="label">Download</span></a>
+    <a class="icon-btn" href="https://github.com/parsabe/Separ" title="Source code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span class="label">Source</span></a>
+    <button class="icon-btn theme-btn" type="button" aria-label="Switch between light and dark theme" title="Light / dark">
+      <span class="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="Documentation">
+<div class="nav-group"><h4>Getting started</h4>
+<a href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Overview</span></a>
+<a href="introduction.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Introduction</span></a>
+<a href="quick-start.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Quick start</span></a>
+<a href="installation.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Installation</span></a>
+</div>
+<div class="nav-group"><h4>Concepts</h4>
+<a href="how-it-works.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span>How Separ decides</span></a>
+<a href="policy.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m15 8 2 2"/></svg><span>Policy, keys and modes</span></a>
+</div>
+<div class="nav-group"><h4>Guides</h4>
+<a href="desktop.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg><span>Desktop app</span></a>
+<a href="guard.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command guard</span></a>
+<a href="browser.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M6 6.5h.01"/><path d="M9 6.5h.01"/></svg><span>Browser protection</span></a>
+<a href="sensors.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg><span>Sensors and logins</span></a>
+<a href="deception.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Decoys and canaries</span></a>
+<a href="rootkit.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg><span>Rootkit scanner</span></a>
+<a href="assistant.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Local AI assistant</span></a>
+<a href="attack-lab.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6"/><path d="M10 3v6L4.5 19A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><span>Attack lab</span></a>
+</div>
+<div class="nav-group"><h4>Deployment</h4>
+<a href="networks.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Networks and servers</span></a>
+<a href="operations.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Monitoring and alerts</span></a>
+<a href="privacy.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Privacy and data</span></a>
+</div>
+<div class="nav-group"><h4>Reference</h4>
+<a href="cli.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span>Command line</span></a>
+<a href="api.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg><span>HTTP API</span></a>
+<a href="files.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span>Files and paths</span></a>
+</div>
+<div class="nav-group"><h4>Help</h4>
+<a href="troubleshooting.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Troubleshooting</span></a>
+<a href="faq.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>FAQ</span></a>
+<a href="changelog.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Release notes</span></a>
+</div>
+</nav>
+<main class="content" id="main">
+<article class="doc">
+<div class="breadcrumb"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Deployment</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span>Monitoring and alerts</span></div>
+
+<h1>Monitoring and alerts</h1>
+<p class="lead">Keep Separ healthy and hear about what it finds: health checks, notifications, logs,
+self-tests and a pilot plan.</p>
+
+<h2 id="health-checks">Health checks<a class="anchor" href="#health-checks" aria-label="Link to this section">#</a></h2>
+
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">separ health                          <span class="c"># your own daemon</span></span>
+<span class="line">separ health --workdir /var/lib/separ --json</span></code></pre></div>
+
+<div class="table-wrap"><table><thead><tr><th>Exit code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>healthy</td></tr><tr><td>1</td><td>not running, or heartbeat stale</td></tr><tr><td>2</td><td>running with a problem</td></tr></tbody></table></div>
+
+<p>Run it from cron or a systemd timer: it notifies once when the daemon dies or gets a problem, and once
+when it recovers.</p>
+<div class="codeblock"><div class="code-head"><span>crontab -e</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">*/5 * * * * separ health --workdir /var/lib/separ --notify-webhook https://chat.example.org/hooks/separ</span></code></pre></div>
+
+
+<h2 id="notifications">Notifications<a class="anchor" href="#notifications" aria-label="Link to this section">#</a></h2>
+
+<p>The daemon writes every notification to <code>logs/notifications.jsonl</code> and the terminal. Add
+channels with:</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td class="wrap"><code>--notify-webhook URL</code></td><td class="wrap">POST each notification as JSON (Slack and Mattermost incoming webhooks work); repeatable</td></tr><tr><td class="wrap"><code>--notify-command CMD</code></td><td class="wrap">run CMD (no shell) per notification with the JSON on stdin, e.g. <code>'mail -s Separ you@example.org'</code>; repeatable</td></tr><tr><td class="wrap"><code>--notify-on LIST</code></td><td class="wrap">categories for those channels: <code>block</code>, <code>hold</code>, <code>alert</code>, <code>degraded</code>, <code>rootkit</code>, <code>lifecycle</code> or <code>all</code> (default <code>block,hold,alert,rootkit,lifecycle</code>)</td></tr></tbody></table></div>
+
+<p>Titles say what happened: in observe or warn mode <em>Would block (not enforced)</em> and <em>Would hold
+(not enforced)</em>; in block mode <em>Blocked</em> and <em>Held: an answer is needed</em>. Payloads name the
+device by pseudonym and contain no user name.</p>
+
+<h2 id="heartbeat-and-self-tests">Heartbeat and self-tests<a class="anchor" href="#heartbeat-and-self-tests" aria-label="Link to this section">#</a></h2>
+
+<ul>
+  <li>The daemon writes <code>heartbeat.json</code> with its mode and policy; a stale heartbeat is an alert.</li>
+  <li>Self-tests regularly inject harmless synthetic stories for every enabled protection and check the decision.
+  A failed self-test is itself an alert: <em>protection X is not working</em>.</li>
+  <li><strong>Degraded protection</strong> is reported whenever something the policy relies on is missing — a sensor
+  capability, an approved canary for a decoy service, a policy in <code>/etc/separ</code>.</li>
+</ul>
+
+<h2 id="logs">Logs<a class="anchor" href="#logs" aria-label="Link to this section">#</a></h2>
+
+<div class="table-wrap"><table><thead><tr><th>File</th><th>Contents</th></tr></thead><tbody><tr><td class="wrap"><code>logs/events.jsonl</code></td><td class="wrap">every event after Observe — fingerprints, never content</td></tr><tr><td class="wrap"><code>logs/verdicts.jsonl</code></td><td class="wrap">every verdict with its evidence and a plain-language summary</td></tr><tr><td class="wrap"><code>logs/notifications.jsonl</code></td><td class="wrap">every notification</td></tr><tr><td class="wrap"><code>logs/barrier.log</code></td><td class="wrap">a human-readable ledger of decisions and quarantines</td></tr><tr><td class="wrap"><code>heartbeat.json</code></td><td class="wrap">liveness, mode, policy</td></tr></tbody></table></div>
+
+<div class="callout warning"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div><span class="title">Log permissions</span><p>The logs are <strong>not rotated</strong> by Separ; archive or delete them as agreed with your data protection officer. The system daemon creates them with the default umask, so <strong>every local user can read them</strong> — set <code>UMask=0077</code> in a drop-in (<code>sudo systemctl edit separ</code>) before a pilot. Files created earlier keep their mode.</p></div></div>
+
+
+<h2 id="a-pilot-in-observe-mode">A pilot in observe mode<a class="anchor" href="#a-pilot-in-observe-mode" aria-label="Link to this section">#</a></h2>
+
+<p>3–5 machines, observe mode, about two weeks, approvals in place, users informed, log permissions
+restricted. Each week, per machine:</p>
+<div class="codeblock"><div class="code-head"><span>Terminal</span><button class="copy-btn" type="button" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></div><pre><code><span class="line">sudo grep -c 'Would hold (not enforced)'  /var/lib/separ/logs/notifications.jsonl</span>
+<span class="line">sudo grep -c 'Would block (not enforced)' /var/lib/separ/logs/notifications.jsonl</span></code></pre></div>
+
+<p>Record the number of would-hold and would-block stories, what each was (the dashboard explains it; ask the
+user what they ran — Separ does not store command text) and whether it was a false alarm. Note the CPU and
+memory use of the <code>separ</code> process and the size of <code>/var/lib/separ/logs</code>. Then decide on
+<a href="policy.html#rolling-out-the-modes">warn and block</a>.</p>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="networks.html"><small><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Previous</small>Networks and servers</a><a class="next" href="privacy.html"><small>Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></small>Privacy and data</a></nav>
+<footer class="footer">Separ 3.1.0 · GPL-3.0-or-later · <a href="https://github.com/parsabe/Separ">github.com/parsabe/Separ</a></footer>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><h4>On this page</h4><a href="#health-checks">Health checks</a><a href="#notifications">Notifications</a><a href="#heartbeat-and-self-tests">Heartbeat and self-tests</a><a href="#logs">Logs</a><a href="#a-pilot-in-observe-mode">A pilot in observe mode</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

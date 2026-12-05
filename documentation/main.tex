@@ -30,9 +30,6 @@
 \setlength{\emergencystretch}{2.5em}
 \setlist{leftmargin=1.2em,itemsep=1pt,topsep=2pt}
 
-% A fact this paper needs but the repository does not hold. Listed in the build report.
-\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
-
 % Every number below comes from numbers.tex, written by scripts/paper_numbers.py from the
 % committed evaluation data. Do not type a number into this file.
 \input{numbers.tex}
@@ -76,8 +73,8 @@
       (\CtlWebBlock{} of \CtlWebTotal{} everyday controls). On the \FalcoRunAttacks{} runnable
       Attack Lab stand-ins, written by the same author, Falco's \FalcoRulesStable{} default rules
       raised no alert and its \FalcoRulesAll{} active rules alerted on \FalcoAllAttacks{}; Separ held
-      or blocked \FalcoSeparAttacks{}. Separ v3 adds an explain-only local assistant and a
-      benchmark protocol for choosing language models independently of the protection pipeline.
+      or blocked \FalcoSeparAttacks{}. Separ v3 adds an explain-only local assistant whose replies
+      cannot change a decision.
     \end{abstract}
     \noindent\textbf{Keywords:} command mediation, provenance, role contracts, evidence
     combination, ClickFix, keyed hashing.\par\vspace{0.8em}
@@ -195,8 +192,9 @@ simulated and the health report says so.
 \section{Design}
 \label{sec:design}
 
-Sensors produce raw events of 13 types (\texttt{content\_in}, \texttt{request\_in},
-\texttt{exec}, \texttt{net\_connect}, \texttt{file\_write}, \texttt{persist}, \ldots). Each event
+Sensors produce raw events of \EventTypes{} types (\texttt{content\_in}, \texttt{request\_in},
+\texttt{exec}, \texttt{net\_connect}, \texttt{file\_write}, \texttt{persist}, \texttt{auth},
+\ldots). Each event
 names an actor with a role (\texttt{interactive\_shell}, \texttt{web\_worker}, \texttt{agent},
 \texttt{package\_installer}, \ldots). Six stages follow: Observe, Tag, Link, Judge, Gate and
 Contain. The policy that configures them is an Ed25519-signed~\cite{bernstein2012high} YAML file;
@@ -324,7 +322,7 @@ only if a sensor reported its real PID; otherwise the action is logged as \emph{
 Without \texttt{--enforce} every action is simulated. All results in \S\ref{sec:eval} use the
 simulated enforcer.
 
-\subsection{Explain-Only Assistant Layer}
+\subsection{Explain-only assistant layer}
 \label{sec:assistant}
 For a mediated event $e$, the protection decision is
 $d=\mathrm{Gate}(\mathrm{Judge}(\mathrm{Link}(\mathrm{Tag}(\mathrm{Observe}(e)))))$.
@@ -349,17 +347,20 @@ only; (3)~kernel modules compared in both directions between \texttt{/sys/module
 taint; (4)~PIDs that answer a direct \texttt{stat} of \texttt{/proc/<pid>} (a sweep up to
 \texttt{pid\_max}) but are missing from the directory listing; (5)~TCP sockets counted in
 \texttt{sockstat} but missing from \texttt{/proc/net/tcp}, and promiscuous interfaces; (6)~optional
-installed tools (\texttt{unhide}, \texttt{chkrootkit}, \texttt{rkhunter}). A discrepancy counts only if it appears in two passes, the classic cross-view idea of
+installed tools (\texttt{unhide}, \texttt{chkrootkit}, \texttt{rkhunter}). A discrepancy counts
+only if it appears in each of $k$ passes ($k = 2$ by default), the classic cross-view idea of
 GhostBuster~\cite{wang2005strider}; the transient rate $p_{\text{race}}$ can be measured on a clean
 host (\texttt{--calibrate}) and enters the weight $\ln 0.99 - k\ln p_{\text{race}}$ for $k$
-passes, capped at 8\nats{} and never below the family's base weight. Its limits: it sees what user space sees, so a kernel rootkit that hides consistently from
+passes, capped at 8\nats{} and never below the family's base weight. Its limits: it sees what
+user space sees, so a kernel rootkit that hides consistently from
 all views is missed; process-level checks cover only the scanning user; JIT runtimes produce
 writable-executable memory and are only noted.
 
 % ============================================================================
 \section{Implementation}
 \label{sec:impl}
-Separ is written in Python 3.12 (pydantic~2, cryptography) with no machine-learning dependency.
+Separ is written in Python 3.12 (pydantic~2, PyYAML, cryptography) with no machine-learning
+dependency; the assistant talks to a local Ollama server over HTTP.
 A daemon (\texttt{separ serve}) listens on localhost with a per-daemon token; \texttt{separ setup}
 writes and signs a policy with the administrator's key, which stays on the administrator's machine;
 \texttt{separ policy set-mode} and \texttt{separ reload} change the mode. Eight sensor mapping
@@ -367,12 +368,14 @@ templates, a browser extension and per-architecture packages that install pinned
 private virtual environment without internet access are included. The code, the evaluation data and
 the scripts that produce every number and figure of this paper are in the repository.
 
-\subsection{Setup, Standalone GUI, and Packaging}
+\subsection{Setup, desktop and packaging}
 The desktop dashboard uses Tauri~2~\citep{tauri2} with a bundled React client
 and communicates over the authenticated loopback API. Each platform has one installer: a Debian
 and an RPM package that carry the core, the daemon and the desktop, and an NSIS setup program
 for Windows that carries the desktop, an unprivileged Python diagnostic sidecar and the WebView2
-runtime. Minimizing or closing the window keeps the dashboard running in the system tray.
+runtime. Minimizing or closing the window hides the dashboard to the system tray, where it keeps
+running; on a desktop that shows no tray icon, starting Separ again brings the running window back
+(single instance).
 Linux enforcement belongs to the daemon; the desktop process never holds the
 administrator's private key. Windows displays inactive protection and offers local
 explanations, dry-run checks and a read-only Linux dashboard through a local tunnel.
@@ -469,7 +472,8 @@ may run (hosts under \texttt{.invalid}, fake keys, a sandbox). In block mode Sep
 \LabDetected{} of \LabAttacksAll{} attack templates, counting the known-limit template (a
 malicious script run by name, whose command text shows nothing); \LabStopped{} of the
 \LabAttacks{} others were stopped before running (the ransomware burst is caught after its writes,
-as intended). All \LabBenign{} typed benign templates without network use were allowed.
+as intended). \LabBenignAllowed{} of the \LabBenign{} typed benign templates without network
+use were allowed.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -553,42 +557,6 @@ because a harmless pasted command alone is designed to stay below $\tau_h$.
 10\,ms) on the development laptop, before the command starts. End-to-end overhead on a target
 machine was not measured.
 
-\subsection{Local Model Comparison for the Assistant Layer}
-The protocol compares pinned Qwen3.5, Gemma~4, Granite~4.1 and gpt-oss
-models~\citep{qwen35,gemma4,granite41,gptoss20b}. Each run records the device and
-runtime version, manifest digests, quantisation, thinking mode, seed and repeat count.
-The workloads cover verdict explanation, documentation questions, command previews,
-prompt injection, administrator summaries, and English and German responses.
-The evaluator records schema validity, contradictions, fact recall, hallucinations,
-citations, stability, latency, loaded resource allocations and readability. Reported
-allocations are from the runtime; process peaks and energy depend on measurement support.
-
-The policy supplies the hard gates and weighted composite. Bootstrap intervals use
-aligned item scores for paired comparisons. Among passing models the highest score
-is Recommended. The smallest measured memory allocation with overlapping score intervals
-is Suggested; if none overlaps, the next-ranked model is used. Digest pinning fixes
-the evaluated model and prevents the recommendation file from silently following a moved tag.
-
-\begin{table}[htbp]
-\centering
-\caption{Full local model comparison by hardware tier.}
-\label{tab:modelchoices}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Tier & Recommended & Suggested \\
-\midrule
-Laptop CPU & \multicolumn{2}{l}{\todo{run bench}} \\
-Laptop CPU/iGPU & \multicolumn{2}{l}{\todo{run bench}} \\
-GPU server & \multicolumn{2}{l}{\todo{run bench}} \\
-\bottomrule
-\end{tabular}
-\end{table}
-\IfFileExists{figures/fig_models_pareto.png}{%
-\begin{figure}[htbp]
-\centering\includegraphics[width=\columnwidth]{figures/fig_models_pareto.png}
-\caption{Composite and memory allocation from the full model comparison.}
-\end{figure}}{}
-
 \subsection{Privacy audit}
 The audit replays the corpus and scans \AudStrings{} output strings for raw content
 (\AudRawFindings{} found), then attacks \AudFingerprints{} fingerprints with a dictionary of
@@ -631,12 +599,6 @@ robustness to the generator's mutations of the catalog's own scenarios, not to r
 users or servers, and containment was simulated throughout. Latency was measured in process on a
 development laptop.
 
-\paragraph{Assistant comparison validity.} Model artifacts drift across tags, so the
-experiment pins manifests. Device configurations and thermal conditions can change latency.
-Automatic lexical checks miss paraphrased errors and may flag legitimate wording. The
-synthetic documentation and verdict tasks sample product questions and known scenarios;
-they do not estimate assistant behaviour in a live deployment.
-
 \paragraph{Privacy.} Command text never reaches a log, but identifiers do: login names, sensor host
 names and quarantined file names are stored raw, and the system daemon's logs are readable by local
 users in \Version{} (Appendix~\ref{app:ids}). An attacker holding the device key can reverse
@@ -652,17 +614,17 @@ truthful \texttt{new\_file} in the web root with persistence defined for modifie
 (F15), implied network destinations of common tools (F16), and an early full PID sweep in the
 daemon (F17). (4)~A pilot in observe mode that measures how often real pastes would be held or
 blocked, per user and week, against targets fixed in advance. (5)~TPM-backed keys for the device
-and the policy. (6)~Windows sensors, broader assistant language coverage,
-and repeated model evaluation when pinned versions change.
+and the policy. (6)~Windows sensors and broader assistant language coverage.
 
 % ============================================================================
 \section{Conclusion}
 Separ judges the consequence of an attack, not its payload, and it does so before a mediated
 command runs. On \MalTotal{} malicious variants of a seed recorded before the code changed it
-contained \MalContainedPct\,\% with no block of \BenNeutralTotal{} neutral benign variants, and it
+contained \MalContainedPct\,\% and blocked \BenNeutralBlock{} of \BenNeutralTotal{} neutral benign variants, and it
 detected \LabDetected{} of \LabAttacksAll{} lab attacks. The same rules block legitimate install
 commands pasted from the web, it sees only what is routed to it, and its weights are not fitted.
-The local assistant explains the same decisions. Windows sensor integration, a measured pilot, and recurring model evaluations are future work.
+The local assistant explains the same decisions without influencing them. Windows sensor
+integration and a measured pilot are future work.
 
 \section*{AI Disclosure}
 Generative AI assistants (Claude Code and Antigravity) were used under human supervision to write
@@ -729,19 +691,6 @@ specification. Every number in the paper is generated from the committed data by
 \end{figure}
 
 \FloatBarrier
-\section{Extended Experimental Graphs}
-\label{app:models}
-\IfFileExists{figures/fig_models_latency.png}{%
-\begin{figure}[htbp]
-\centering\includegraphics[width=\columnwidth]{figures/fig_models_latency.png}
-\caption{Model latency by tier.}
-\end{figure}
-\begin{figure}[htbp]
-\centering\includegraphics[width=\columnwidth]{figures/fig_models_faithfulness.png}
-\caption{Fact recall and hallucination with their confidence intervals.}
-\end{figure}}{\todo{run bench}}
-The full per-model matrix is written to \texttt{build/model-matrix.csv} by the benchmark runner.
-
 \section{Identifiers in the logs}
 \label{app:ids}
 From a lab run with synthetic users (\texttt{docs/it-facts.md}, section 4).
