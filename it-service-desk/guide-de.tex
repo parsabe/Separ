@@ -469,6 +469,22 @@ als aktiv und ohne Fehler, \texttt{about:addons} zeigt die Erweiterung, und ihr 
 \texttt{!}.
 
 % ============================================================================
+\section{KI-Assistent und lokale Modelle}
+Der Assistent erklärt vorhandene Separ-Entscheidungen und durchsucht die lokale
+Dokumentation. Bei einer Befehlsprüfung verwendet Separ die deterministische Engine
+im Trockenlauf. Ollama lauscht ausschließlich auf \cmd{127.0.0.1:11434}. Laden Sie
+unter Linux das offizielle Release-Archiv herunter und prüfen Sie dessen SHA-256-Prüfsumme.
+Unter Windows verwenden Sie \cmd{winget install --id Ollama.Ollama -e}.
+Auf Windows sind die Schutzsensoren in v3 inaktiv.
+
+Wählen Sie ein Modell im Assistenten-Schritt von \cmd{separ setup --laptop} oder
+\cmd{separ setup --server}. Die signierte Richtlinie enthält den Modell-Digest.
+\cmd{separ models list} zeigt den Status. \cmd{separ models verify} prüft die Digests.
+Verwenden Sie bei niedrigem Arbeitsspeicher ein kleineres verifiziertes Modell oder
+die Vorlagenerklärungen. Prüfen Sie bei Portproblemen, welcher Dienst auf 11434 lauscht.
+\cmd{--no-assistant} überspringt den Modellschritt. Chatnachrichten bleiben standardmäßig
+im Arbeitsspeicher. Explizit gespeicherte Gespräche liegen im zugriffsbeschränkten Arbeitsordner.
+
 \section{Betrieb}
 \label{sec:ops}
 

@@ -76,7 +76,8 @@
       (\CtlWebBlock{} of \CtlWebTotal{} everyday controls). On the \FalcoRunAttacks{} runnable
       Attack Lab stand-ins, written by the same author, Falco's \FalcoRulesStable{} default rules
       raised no alert and its \FalcoRulesAll{} active rules alerted on \FalcoAllAttacks{}; Separ held
-      or blocked \FalcoSeparAttacks{}. It is not a complete reference monitor.
+      or blocked \FalcoSeparAttacks{}. Separ v3 adds an explain-only local assistant and a
+      benchmark protocol for choosing language models independently of the protection pipeline.
     \end{abstract}
     \noindent\textbf{Keywords:} command mediation, provenance, role contracts, evidence
     combination, ClickFix, keyed hashing.\par\vspace{0.8em}
@@ -321,6 +322,23 @@ only if a sensor reported its real PID; otherwise the action is logged as \emph{
 Without \texttt{--enforce} every action is simulated. All results in \S\ref{sec:eval} use the
 simulated enforcer.
 
+\subsection{Explain-Only Assistant Layer}
+\label{sec:assistant}
+For a mediated event $e$, the protection decision is
+$d=\mathrm{Gate}(\mathrm{Judge}(\mathrm{Link}(\mathrm{Tag}(\mathrm{Observe}(e)))))$.
+The explanation layer takes a projection $V$ of the resulting verdict, containing the
+decision, failed questions, provenance classes, roles and effects. The user can add chat
+text $u$. The generated explanation $g(V,u)$ goes to the user interface. There is no
+edge from $g$ to any stage that computes or acts on $d$. Thus $d$ and the resulting
+containment are invariant to any model response for the same event, history and policy.
+
+The signed policy pins an allowlisted local Ollama tag and manifest digest~\citep{ollama-linux}.
+A command preview uses the same deterministic analyser in an isolated pipeline. This
+path runs no subprocess and applies no containment. Structured replies are validated
+and checked against the verdict. Missing, invalid and contradictory replies fall back
+to a deterministic explanation. Documentation is retrieved locally with SQLite FTS5
+and BM25; the model has no callable tools. Chat text is transient by default.
+
 \subsection{Rootkit scanner}
 A separate read-only scanner runs six families of checks: (1)~linker preload; (2)~fileless
 execution and anonymous writable-executable memory, both for the scanning user's own processes
@@ -346,6 +364,14 @@ writes and signs a policy with the administrator's key, which stays on the admin
 templates, a browser extension and per-architecture packages that install pinned wheels into a
 private virtual environment without internet access are included. The code, the evaluation data and
 the scripts that produce every number and figure of this paper are in the repository.
+
+\subsection{Setup, Standalone GUI, and Packaging}
+The optional desktop dashboard uses Tauri~2~\citep{tauri2} with a bundled React client
+and communicates over the authenticated loopback API. Linux desktop bundles target Debian,
+RPM and AppImage. Windows bundles use MSI and NSIS with an unprivileged Python diagnostic
+sidecar. Linux enforcement belongs to the daemon; the desktop process never holds the
+administrator's private key. Windows displays inactive protection and offers local
+explanations, dry-run checks and a read-only Linux dashboard through a local tunnel.
 
 % ============================================================================
 \section{Evaluation}
@@ -523,6 +549,42 @@ because a harmless pasted command alone is designed to stay below $\tau_h$.
 10\,ms) on the development laptop, before the command starts. End-to-end overhead on a target
 machine was not measured.
 
+\subsection{Local Model Comparison for the Assistant Layer}
+The protocol compares pinned Qwen3.5, Gemma~4, Granite~4.1 and gpt-oss
+models~\citep{qwen35,gemma4,granite41,gptoss20b}. Each run records the device and
+runtime version, manifest digests, quantisation, thinking mode, seed and repeat count.
+The workloads cover verdict explanation, documentation questions, command previews,
+prompt injection, administrator summaries, and English and German responses.
+The evaluator records schema validity, contradictions, fact recall, hallucinations,
+citations, stability, latency, loaded resource allocations and readability. Reported
+allocations are from the runtime; process peaks and energy depend on measurement support.
+
+The policy supplies the hard gates and weighted composite. Bootstrap intervals use
+aligned item scores for paired comparisons. Among passing models the highest score
+is Recommended. The smallest measured memory allocation with overlapping score intervals
+is Suggested; if none overlaps, the next-ranked model is used. Digest pinning fixes
+the evaluated model and prevents the recommendation file from silently following a moved tag.
+
+\begin{table}[htbp]
+\centering
+\caption{Full local model comparison by hardware tier.}
+\label{tab:modelchoices}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Tier & Recommended & Suggested \\
+\midrule
+Laptop CPU & \multicolumn{2}{l}{\todo{run bench}} \\
+Laptop CPU/iGPU & \multicolumn{2}{l}{\todo{run bench}} \\
+GPU server & \multicolumn{2}{l}{\todo{run bench}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\IfFileExists{figures/fig_models_pareto.png}{%
+\begin{figure}[htbp]
+\centering\includegraphics[width=\columnwidth]{figures/fig_models_pareto.png}
+\caption{Composite and memory allocation from the full model comparison.}
+\end{figure}}{}
+
 \subsection{Privacy audit}
 The audit replays the corpus and scans \AudStrings{} output strings for raw content
 (\AudRawFindings{} found), then attacks \AudFingerprints{} fingerprints with a dictionary of
@@ -533,7 +595,7 @@ is an attacker who has $K_{\text{dev}}$ (root, or the daemon's user): HMAC then 
 protection for low-entropy commands such as \texttt{sudo apt update}, which a dictionary reverses.
 Identifiers are another matter: the local logs keep login names, sensor host names and quarantined
 file names raw (Appendix~\ref{app:ids}); pseudonyms are applied only when a verdict is exported,
-which the daemon does not do.
+which the desktop verdict-export endpoint now performs.
 
 % ============================================================================
 \section{Discussion and Limitations}
@@ -565,6 +627,12 @@ robustness to the generator's mutations of the catalog's own scenarios, not to r
 users or servers, and containment was simulated throughout. Latency was measured in process on a
 development laptop.
 
+\paragraph{Assistant comparison validity.} Model artifacts drift across tags, so the
+experiment pins manifests. Device configurations and thermal conditions can change latency.
+Automatic lexical checks miss paraphrased errors and may flag legitimate wording. The
+synthetic documentation and verdict tasks sample product questions and known scenarios;
+they do not estimate assistant behaviour in a live deployment.
+
 \paragraph{Privacy.} Command text never reaches a log, but identifiers do: login names, sensor host
 names and quarantined file names are stored raw, and the system daemon's logs are readable by local
 users in \Version{} (Appendix~\ref{app:ids}). An attacker holding the device key can reverse
@@ -580,7 +648,8 @@ truthful \texttt{new\_file} in the web root with persistence defined for modifie
 (F15), implied network destinations of common tools (F16), and an early full PID sweep in the
 daemon (F17). (4)~A pilot in observe mode that measures how often real pastes would be held or
 blocked, per user and week, against targets fixed in advance. (5)~TPM-backed keys for the device
-and the policy.
+and the policy. (6)~Windows sensors in v3.1, broader assistant language coverage,
+and repeated model evaluation when pinned versions change.
 
 % ============================================================================
 \section{Conclusion}
@@ -589,7 +658,7 @@ command runs. On \MalTotal{} malicious variants of a seed recorded before the co
 contained \MalContainedPct\,\% with no block of \BenNeutralTotal{} neutral benign variants, and it
 detected \LabDetected{} of \LabAttacksAll{} lab attacks. The same rules block legitimate install
 commands pasted from the web, it sees only what is routed to it, and its weights are not fitted.
-A complete-mediation sensor and a measured pilot are the next steps.
+The local assistant explains the same decisions. Windows sensor integration, a measured pilot, and recurring model evaluations are future work.
 
 \section*{AI Disclosure}
 Generative AI assistants (Claude Code and Antigravity) were used under human supervision to write
@@ -656,6 +725,19 @@ specification. Every number in the paper is generated from the committed data by
 \end{figure}
 
 \FloatBarrier
+\section{Extended Experimental Graphs}
+\label{app:models}
+\IfFileExists{figures/fig_models_latency.png}{%
+\begin{figure}[htbp]
+\centering\includegraphics[width=\columnwidth]{figures/fig_models_latency.png}
+\caption{Model latency by tier.}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=\columnwidth]{figures/fig_models_faithfulness.png}
+\caption{Fact recall and hallucination with their confidence intervals.}
+\end{figure}}{\todo{run bench}}
+The full per-model matrix is written to \texttt{build/model-matrix.csv} by the benchmark runner.
+
 \section{Identifiers in the logs}
 \label{app:ids}
 From a lab run with synthetic users (\texttt{docs/it-facts.md}, section 4).

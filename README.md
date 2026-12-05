@@ -1,31 +1,47 @@
-# 🛡️ Separ — The Fire Shield Against Network Attacks
+# Separ
 
-[![Version 2.4.0](https://img.shields.io/badge/Version-2.4.0-0f766e)](docs/v2.4-evaluation.md)
-[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-2%2C548%20Passing-16a34a?logo=pytest&logoColor=white)](tests/)
-[![Privacy](https://img.shields.io/badge/Privacy-Zero--Raw%20HMAC%20Boundary-dc2626?logo=lock&logoColor=white)](src/refmon/calculus/privacy.py)
-[![Policy](https://img.shields.io/badge/Policy-Ed25519%20Signed-0550AE)](src/refmon/signing.py)
-[![Packages](https://img.shields.io/badge/Packages-.deb%20%7C%20.rpm-7c3aed?logo=linux&logoColor=white)](packaging/build_packages.py)
+![Separ. Deterministic protection. Local explanations.](docs/images/separ-banner-v3.png)
 
-**Separ** (*The Fire Shield*) is a deterministic, privacy-preserving behavioral reference monitor and live attack barrier for Linux endpoints, campus servers, and HPC clusters. Instead of relying on static antivirus signatures or opaque machine learning, Separ evaluates post-compromise behavior through three questions—**Origin**, **Contract**, and **Effect**—while hashing sensitive command-line secrets in RAM before anything touches disk.
+[![Desktop v3](https://img.shields.io/badge/Desktop-v3-0E7490)](app/)
+[![Headless core 2.4](https://img.shields.io/badge/Core-2.4-475569)](docs/v2.4-evaluation.md)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-0E7490)](https://www.python.org/)
+[![GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-475569)](LICENSE)
 
-> 📚 **Documentation & Reports**
-> - 📄 **Academic Paper (8 pages):** [documentation/main.pdf](documentation/main.pdf) ([LaTeX Source](documentation/main.tex))
-> - 🛠️ **IT Service Desk Operations & Setup Guide (PDF):** [it-service-desk/guide.pdf](it-service-desk/guide.pdf) ([LaTeX Source](it-service-desk/guide.tex))
-> - 📊 **Comparative Evaluation Report:** [docs/comparative_report.md](docs/comparative_report.md)
+Separ monitors behaviour on Linux endpoints and servers. Every decision is based on
+three questions: where the input came from, whether the process broke its role contract,
+and what effect the action could have. The daemon evaluates those questions under
+signed policy and fingerprints raw command text before writing telemetry.
 
----
+[Install and configure](#-installation--quick-start) · [Local assistant](#ai-assistant-local-explain-only) · [API](docs/api.md) · [Paper](documentation/main.pdf) · [IT guide](it-service-desk/guide.pdf) ([Deutsch](it-service-desk/guide-de.pdf))
 
-## 🖥️ Standalone Desktop GUI (`separ gui`)
+## Separ Desktop
 
-`separ gui` launches directly as a standalone Linux application window (via Chromium `--app` mode or Firefox `--new-window`, with automatic `$SUDO_USER` X11/Wayland privilege handling) and streams live system sensor events, policy status, and incident alerts in real time.
+Run `separ gui` as your normal user. Separ opens the installed desktop application or falls
+back to the browser dashboard. The desktop has a live Overview, event and incident views,
+signed policy details, and an assistant panel. It bundles English and German translations,
+fonts, charts, and both themes for offline use.
 
-<p align="center">
-  <img src="docs/img/separ-gui.png" alt="Separ Standalone Reference Monitor GUI" width="90%" />
-</p>
+<table>
+  <tr>
+    <td><img src="docs/images/dashboard-light.png" alt="Separ Overview in the light theme"></td>
+    <td><img src="docs/images/dashboard-dark.png" alt="Separ Overview in the dark theme"></td>
+  </tr>
+  <tr><td>Light theme</td><td>Dark theme</td></tr>
+</table>
 
----
+The screenshots show synthetic demonstration data. Exports contain pseudonymised verdicts
+and support CSV and the system Print / Save PDF dialog.
+
+| Platform | Desktop package | Protection |
+|---|---|---|
+| Debian and Ubuntu | `separ-app_3.0.0_amd64.deb` | Linux daemon with configured sensors |
+| Fedora and compatible RPM distributions | `separ-app-3.0.0-1.x86_64.rpm` | Linux daemon with configured sensors |
+| Linux portable | `separ-app_3.0.0_amd64.AppImage` | Linux daemon with configured sensors |
+| Windows | MSI or NSIS installer | Diagnostic sidecar, local chat and read-only Linux dashboards. Windows sensors are inactive in v3. |
+
+The desktop is optional. Linux enforcement stays in the headless daemon. For a remote
+read-only dashboard, forward the daemon's loopback port using SSH and use its scoped
+`dashboard.token`. See [the dashboard API and token scope](docs/api.md#read-only-dashboard).
 
 ## ⚙️ How It Works: The Six-Stage Pipeline
 
@@ -146,6 +162,33 @@ Debian 12 is not supported (its Python is 3.11). To build the packages yourself 
 `python3.12 packaging/build_packages.py --all --arch amd64` (or `--arch arm64`) writes them to
 `dist/` (~17 MB each); packages are built, never committed.
 
+### Install the optional desktop
+
+Choose the desktop package for your system and verify its SHA-256 against the release's
+`SHA256SUMS`. On Linux, install the headless package before connecting the desktop to
+the daemon. [Release downloads](https://github.com/parsabe/Separ/releases)
+
+```bash
+# Debian or Ubuntu
+sudo apt install ./separ-app_3.0.0_amd64.deb
+
+# Fedora
+sudo dnf install ./separ-app-3.0.0-1.x86_64.rpm
+
+# AppImage
+chmod +x ./separ-app_3.0.0_amd64.AppImage
+./separ-app_3.0.0_amd64.AppImage
+```
+
+On Windows, run the MSI or NSIS installer and launch Separ from the Start menu.
+To build the Linux packages from a checkout with the native prerequisites installed:
+
+```bash
+cd app
+npm ci
+npm run tauri build -- --bundles deb,rpm,appimage
+```
+
 ### Option B: POSIX Installer Script (`install.sh`)
 Builds the same private venv from a wheel directory (`dist/wheels-<arch>`, made once with
 `python3.12 packaging/build_packages.py --wheels-only`); no internet at install time.
@@ -183,7 +226,47 @@ separ lab --test-all
 
 ---
 
-## 📊 Benchmark Results & Related-Work Summary
+## AI Assistant (local, explain-only)
+
+Open **Chat** to explain a story, search the documentation, or choose **Check a command**.
+The command preview uses Separ's deterministic evaluator in isolation and shows the verdict
+before any model explanation. The assistant has no access to the evaluator or containment
+controls. Template explanations are available when inference is disabled or fails.
+
+Ollama runs on `127.0.0.1:11434`. The signed policy pins every model by digest, and model
+downloads are separate from the desktop installers. Chat is kept in memory by default.
+Saving a conversation writes an owner-only file on the local daemon.
+
+```bash
+# Install and start Ollama first using the checksum-verified steps in the IT guide.
+separ setup --laptop --assistant-model granite4.1-3b
+separ models list
+separ models verify
+separ chat --agent explainer --model granite4.1-3b
+
+# Skip the assistant during setup.
+separ setup --laptop --no-assistant
+```
+
+[Ollama setup and troubleshooting](it-service-desk/guide.pdf) · [Signed catalog template](src/refmon/assistant/catalog.yaml) · [Third-party notices](THIRD_PARTY.md)
+
+### Local model measurements
+
+The CPU smoke check used six requests per model. The acceptance column includes
+schema validation and citation-index checks. Neither candidate passed the benchmark
+gates in this run.
+
+| Model | Quantisation | Accepted | p50 latency | p95 latency |
+|---|---|---:|---:|---:|
+| Qwen3.5 0.8B | Q8_0 | 0 / 6 | 24.930 s | 30.103 s |
+| Granite 4.1 3B | Q4_K_M | 1 / 6 | 30.075 s | 30.084 s |
+
+Full laptop and GPU-tier results, and signed Recommended / Suggested selections, are
+pending. [Measured smoke report](docs/evaluation/models-2026-12-05-seed-7-smoke.md)
+
+## 📊 Deterministic Core Evaluation
+
+Historical core measurements are documented in the [comparative report](docs/comparative_report.md).
 
 | Metric / Benchmark | Result |
 | :--- | :--- |
@@ -191,11 +274,12 @@ separ lab --test-all
 | **Seeded Mutation Matrix (886 variants across 6 dimensions)** | **98.4%** malicious contained, **0.0%** neutral false blocks |
 | **Interactive Attack Lab (35 templates)** | **28/28** attacks detected (`27/28` pre-exec), **0/6** benign FPs, `4.5 ms` median |
 | **Adversarial Privacy Audit (`separ audit`)** | **0/264** cleartext leaks, **0/349** HMAC dictionary reversals |
-| **Automated Test Suite (`pytest`)** | **2,354 passing tests** |
 
 ---
 
 ## 🧰 Tech Stack & Integrations
+
+- **Desktop and local inference** use Tauri 2, React, Apache ECharts, SQLite FTS5, and Ollama. [Desktop source](app/) · [Dependencies and licenses](THIRD_PARTY.md)
 
 - **Core Runtime:** [Python 3.12](https://www.python.org/), [Pydantic v2](https://docs.pydantic.dev/), [PyYAML](https://pyyaml.org/), [cryptography](https://cryptography.io/) (Ed25519 & HMAC-SHA256)
 - **Server Sensor Mappings (`/etc/separ/mappings/`):** [Cilium Tetragon (eBPF)](https://tetragon.io/), [CNCF Falco](https://falco.org/), [systemd / journald SSHD](https://systemd.io/), [Shibboleth IdP](https://www.shibboleth.net/), [Kubernetes Audit](https://kubernetes.io/), [Postfix/Dovecot](https://www.postfix.org/), [Keycloak](https://www.keycloak.org/), Microsoft 365

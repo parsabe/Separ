@@ -1,9 +1,9 @@
-# Separ v2.4: facts for the paper and the IT guide
+# Separ: facts for the paper and the IT guide
 
 Everything the paper (`documentation/main.tex`) and the IT security guides
 (`it-service-desk/guide.tex`, `guide-de.tex`) state about commands, files, identifiers and
 durations is taken from this file. The guides may name only commands and flags that appear in
-section 1. Collected on 2026-11-23 on the development machine (a Kali Linux laptop with Python 3.14,
+sections 1 and 8. The core deployment facts were collected on 2026-11-23 on the development machine (a Kali Linux laptop with Python 3.14,
 **not** one of the target distributions), from branch `docs/paper-and-it-guide`, version 2.4.0.
 
 Regenerate section 1 with `python scripts/it_facts.py` (`--check docs/it-facts.md` verifies it).
@@ -20,7 +20,8 @@ separ 2.4.0
 
 ```text
 usage: separ setup [-h] [--server] [--laptop] [--mode {observe,block,warn}]
-                   [--config-dir CONFIG_DIR] [--campus-cidr CIDR] [--vpn-cidr CIDR]
+                   [--config-dir CONFIG_DIR] [--campus-cidr CIDR]
+                   [--no-assistant | --assistant-model ASSISTANT_MODEL] [--vpn-cidr CIDR]
                    [--wlan-cidr CIDR] [--mail-domain MAIL_DOMAIN] [--key KEY]
 
 Initialize keys, sign policy (the campus networks you name, mail domain, apps), and configure
@@ -32,11 +33,14 @@ options:
   --laptop              configure for workstation / personal laptop endpoint
   --mode {observe,block,warn}
                         initial policy enforcement mode (default: observe)
-  --config-dir, --workdir CONFIG_DIR
+  --config-dir CONFIG_DIR, --workdir CONFIG_DIR
                         where the daemon reads policy.yaml and admin.pub (default: /etc/separ as
                         root, else $XDG_CONFIG_HOME/separ)
   --campus-cidr CIDR    the campus network (repeatable; required with --server). Nothing is built
                         in
+  --no-assistant        skip local model setup
+  --assistant-model ASSISTANT_MODEL
+                        download and verify a catalog model
   --vpn-cidr CIDR
   --wlan-cidr CIDR
   --mail-domain MAIL_DOMAIN
@@ -377,6 +381,93 @@ options:
   -h, --help  show this help message and exit
 ```
 
+### `separ models --help`
+
+```text
+usage: separ models [-h] [--policy POLICY] [--public-key PUBLIC_KEY]
+                    {list,pull,verify,bench,recommend} ...
+
+positional arguments:
+  {list,pull,verify,bench,recommend}
+    bench               measure local models against synthetic workloads
+
+options:
+  -h, --help            show this help message and exit
+  --policy POLICY
+  --public-key PUBLIC_KEY
+```
+
+### `separ models bench --help`
+
+```text
+usage: separ models bench [-h] [--tier {tiny,laptop,mid,server}] [--models MODELS [MODELS ...]]
+                          [--repeats REPEATS] [--seed SEED] [--smoke] [--out OUT]
+                          [--report-dir REPORT_DIR]
+
+options:
+  -h, --help            show this help message and exit
+  --tier {tiny,laptop,mid,server}
+  --models MODELS [MODELS ...]
+  --repeats REPEATS
+  --seed SEED
+  --smoke               run a reduced corpus without selecting recommendations
+  --out OUT
+  --report-dir REPORT_DIR
+```
+
+### `separ models recommend --help`
+
+```text
+usage: separ models recommend [-h] [--results RESULTS [RESULTS ...]] [--key KEY] [--out OUT]
+
+options:
+  -h, --help            show this help message and exit
+  --results RESULTS [RESULTS ...]
+  --key KEY
+  --out OUT
+```
+
+### `separ chat --help`
+
+```text
+usage: separ chat [-h] [--agent AGENT] [--model MODEL] [--locale {en,de}] [--workdir WORKDIR]
+                  [--port PORT] [--check-command]
+                  [message]
+
+positional arguments:
+  message            omit to enter interactive chat without shell history
+
+options:
+  -h, --help         show this help message and exit
+  --agent AGENT
+  --model MODEL
+  --locale {en,de}
+  --workdir WORKDIR
+  --port PORT
+  --check-command
+```
+
+### `separ permit-hold --help`
+
+```text
+usage: separ permit-hold [-h] --platform {endpoint,server} --answer
+                         {stop,continue,confirm,release} --boot BOOT --policy-digest POLICY_DIGEST
+                         --key KEY --out OUT
+                         hold_id
+
+positional arguments:
+  hold_id
+
+options:
+  -h, --help            show this help message and exit
+  --platform {endpoint,server}
+  --answer {stop,continue,confirm,release}
+  --boot BOOT
+  --policy-digest POLICY_DIGEST
+  --key KEY
+  --out OUT
+```
+
 ## 2. What the packages install (from `dist/separ_2.4.0_amd64.deb`)
 
 - `Architecture: amd64`, `Depends: python3 (>= 3.12) | python3.12` (the `.rpm` is `x86_64` and
@@ -575,3 +666,12 @@ separ.service`, `sudo systemctl status separ.service`, `sudo systemctl reload se
 `sudo install -D -m 0644 /usr/share/separ/browser/<template> /etc/firefox/policies/policies.json`,
 `crontab -e`,
 `grep -c '<text>' <file>`, `scp <file> <host>:` and `uname -m`.
+
+### Ollama and Windows desktop
+
+- `gh release download --repo REPO --pattern ASSET` downloads a release asset. `gh api --jq`
+  selects the archive digest from the official release metadata.
+- `sha256sum -c -` verifies the archive against the published digest before it is extracted.
+- `winget install --id Ollama.Ollama -e` installs the exact Windows package.
+- The model runtime binds to loopback port 11434. Windows v3 provides diagnostics and local
+  explanations, with the Windows protection sensors marked inactive in the desktop app.

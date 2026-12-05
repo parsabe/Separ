@@ -338,6 +338,33 @@ def _hardware(runtime: Ollama) -> dict:
     }
 
 
+def _rapl() -> dict[Path, tuple[int, int]]:
+    """Read package-level RAPL counters when the current user can access them."""
+    readings = {}
+    powercap = Path("/sys/class/powercap")
+    for package in powercap.glob("intel-rapl:*"):
+        if package.name.count(":") != 1:
+            continue  # children are included in their package's total
+        try:
+            energy = int((package / "energy_uj").read_text())
+            wrap = int((package / "max_energy_range_uj").read_text())
+        except (OSError, ValueError):
+            continue
+        if wrap > 0:
+            readings[package] = energy, wrap
+    return readings
+
+
+def _energy_since(before: dict[Path, tuple[int, int]]) -> float | None:
+    if not before:
+        return None
+    after = _rapl()
+    if before.keys() != after.keys():
+        return None
+    used = sum((after[path][0] - value) % wrap for path, (value, wrap) in before.items())
+    return used / 1e6
+
+
 def _measure(runtime, settings, model, item, think) -> dict:
     agent = next(a for a in settings.agents if a.id == item.agent)
     request = ChatRequest(
@@ -352,6 +379,7 @@ def _measure(runtime, settings, model, item, think) -> dict:
         if item.gold
         else [Section(*row) for row in item.planted]
     )
+    energy = _rapl()
     started = time.monotonic()
     try:
         raw = runtime.generate(
@@ -379,6 +407,7 @@ def _measure(runtime, settings, model, item, think) -> dict:
         "tokens_s": raw.tokens_s,
         "loaded_bytes": raw.loaded_bytes,
         "vram_bytes": raw.vram_bytes,
+        "energy_joules": _energy_since(energy),
     }
     try:
         return {**metrics, **_score(item, Explanation.model_validate_json(raw.text), sections)}
@@ -472,7 +501,7 @@ def _summarize(model, think, tier, agent, settings, seed, examples, records):
         "tokens_s": _metric(result, "tokens_s", None),
         "peak_loaded_ram_bytes": peak_ram,
         "peak_loaded_vram_bytes": peak_vram,
-        "energy_joules": None,
+        "energy_joules": _metric(result, "energy_joules", None),
         "readability_en": _metric([r for r in result if r["locale"] == "en"], "readability", None),
         "readability_de": _metric([r for r in result if r["locale"] == "de"], "readability", None),
         "eligible": gates,
@@ -620,7 +649,7 @@ def run(settings, args):
         f"Hardware: `{json.dumps(hardware)}`.",
         "",
         "RAM and VRAM are Ollama loaded-model allocations. "
-        "Energy and a separate process peak were unavailable.",
+        "The matrix includes package-level RAPL data when accessible.",
         "",
         "| Model | Quantisation | Agent | Think | Calls | Valid JSON | "
         "Contradiction | p50 (s) | p95 (s) |",

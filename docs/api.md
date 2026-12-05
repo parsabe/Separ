@@ -275,3 +275,86 @@ Replays a golden scenario fixture (`S01`–`S66`) from `tests/golden` through th
 **Request Body**: `{"scenario": "S01"}`
 
 **Response (`200 OK`)**: `{"scenario": "S01: ...", "story_id": "...", "decision": "block", "expected": "block", "passed": true, "log_odds": -2.62}`
+
+
+---
+
+## 3. Separ v3 Desktop & UI Endpoints
+
+### `GET /ui` and `GET /ui/*`
+Serves the compiled local Vite/React/TypeScript SPA (`app/dist/` or `/usr/share/separ/ui/`) with offline bundled Inter and JetBrains Mono fonts, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`. `GET /` continues serving `DASHBOARD_HTML` (`src/refmon/live_ui.py`) as the self-contained browser fallback.
+
+---
+
+### `GET /api/ui-prefs` and `POST /api/ui-prefs`
+Persists non-sensitive UI preferences (`theme` in `"system" | "light" | "dark"`, `locale` in `"en" | "de"`, `profile_mode` in `"auto" | "simple" | "full"`, `sidebar_collapsed`, `save_conversations`) to `<workdir>/ui-prefs.json` (mode `0600`) rather than browser storage (Part C3). Requires `X-Separ-Token`.
+
+---
+
+### `GET /api/export/verdicts?range=24h|7d|30d&format=csv|json`
+Exports pseudonymised verdicts only (`ps-dev-...` device pseudonym, `ps-usr-...` user pseudonyms, `story_id`, `timestamp`, `decision`, `log_odds_nats`, failed questions, `override`, `tactics`, plain-language `summary`) for the selected range (`24h`, `7d`, `30d`). Contains zero raw commands, URLs, or file paths. Requires `X-Separ-Token`.
+
+---
+
+### `GET /api/stream`
+Server-Sent Events (`text/event-stream`) endpoint authenticated via `X-Separ-Token`. Pushes `event: state` JSON snapshots whenever a pipeline story or verdict changes, plus `: keepalive` comments every 5 seconds. Pass `?once=1` to receive the initial snapshot and close cleanly.
+
+---
+
+### `POST /api/audit`
+Runs the adversarial zero-raw privacy audit (`refmon.audit.run_audit`) and returns structured verification counts (`ok`, `strings_checked`, `raw_findings_count`, `fingerprints`, `reversal_attempts`, `reversals_count`, `reid_attempts`, `reid_unauthorized_count`, `reid_legitimate_ok`, `audit_chain_ok`). Requires `X-Separ-Token`.
+
+### `GET /api/overview?range=24h|7d|30d`
+
+Returns event and story-decision counts, verdicts binned by time, held and blocked origin classes,
+and available retention. `previous` is null until records cover the full comparison period.
+Historical counts come from the event and verdict logs. ALLOW and origin breakdowns use retained
+live stories, since the daemon does not append ordinary ALLOW stories to the verdict log.
+
+### `GET /api/assistant/models`
+
+Reports whether the signed policy enables the assistant, the verified installed catalog and the
+agents available for the host profile. Status values are `loaded`, `available`, `missing`, and
+`mismatch`. Recommended and Suggested badges require a signed recommendations file matching the
+assistant configuration. Ollama requests use the loopback endpoint.
+
+### `GET /api/assistant/docs?q=<search>`
+
+Searches documentation and installed CLI help via SQLite FTS5 with BM25. Returns `sections`
+containing `doc`, `section`, and `snippet`.
+
+### `POST /api/assistant/check`
+
+Accepts `{"command":"echo hello"}`. Returns the same verdict card fields as the command guard.
+The dry-run evaluator has no reporter, notification sink, or enforcer. It does not execute
+the command or add a story to the live ledger.
+
+### `POST /api/assistant/chat`
+
+Accepts `message`, optional `agent` and signed `model` IDs, `locale` (`en` or `de`),
+`story_id`, `check_command`, and a bounded `history` of user and assistant messages.
+When `check_command` is true the command goes only to the isolated evaluator. The model receives
+a projected verdict. A normal chat question may include text entered directly by the user.
+The reply includes `content`, `why`, `what_to_do`, `citations`, `model_tag`, `used_fallback`
+and an optional `verdict_card`. Missing or invalid inference yields template text.
+Conversation persistence requires both `save_conversation: true` and a UUID `conversation_id`.
+Saved JSON is owner-only. Linux saves in the daemon workdir. The Windows diagnostic sidecar
+saves in its user data directory.
+
+### `POST /api/admin/hold`
+
+Applies an Ed25519-signed HOLD authorization created by `separ permit-hold`. The signed body
+contains the purpose, hold ID, platform, answer, daemon session challenge, and current policy digest.
+Only a currently pending or kept-quarantined hold can be answered. The desktop asks for explicit
+confirmation after the signed file is selected.
+
+### Read-only dashboard
+
+`GET /api/read-only/state`, `GET /api/read-only/overview` and
+`GET /api/read-only/export/verdicts` use the scoped `dashboard.token`. The state view omits
+logs, work paths, sensitive policy scope and quarantine details. Forward the loopback port over
+SSH and supply this scoped token to the desktop connection. Other API paths require `api.token`. A daemon start rotates both credentials and writes them
+with mode `0600` on Linux.
+
+Tauri webview origins receive CORS headers for the loopback API. A Windows diagnostic sidecar
+allows writes only to chat, command previews and preferences.

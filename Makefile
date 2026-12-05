@@ -5,7 +5,15 @@
 PY ?= .venv/bin/python
 PYTHON ?= python3.12
 
-.PHONY: test lint contrast audit matrix publishable reproduce serve gui health scan-rootkit lab deb rpm wheels packages all clean
+.PHONY: paper guide pdf test lint contrast audit matrix publishable reproduce serve gui health scan-rootkit lab deb rpm wheels packages all clean
+
+paper:
+	$(MAKE) -C documentation pdf
+
+guide:
+	$(MAKE) -C it-service-desk
+
+pdf: paper guide
 
 test:
 	$(PY) -m pytest -q

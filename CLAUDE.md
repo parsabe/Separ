@@ -610,3 +610,22 @@ Every attack family must keep at least one malicious and one benign scenario in 
 | Unpatched, workaround-only and end-of-life software      | —                                  | Exposure stage escalation                 | —                                              | S16, S28, S29            | —           |
 
 Rows marked "add one" need a benign counterpart before Phase 7; creating them is part of Phase 1.
+
+## Part D — v3 phases
+
+The model explains a projection of post-Observe facts. Deterministic verdicts and containment remain
+the source of truth. Use local, digest-pinned models under a signed policy, keep chat in memory by
+default, and publish model results from saved runs. Decisions A80–A83 already describe v2.4 changes
+and the proposed clipboard cap. The v3 decisions use A84 onward.
+
+| Phase | Deliverable | Done when |
+|---|---|---|
+| V3-0 | Reading notes and local API inventory | The baseline pipeline, privacy boundary and GUI are documented. |
+| V3-1 | Cyan and slate design tokens and shield-and-flame assets | Both themes pass the contrast checker and the desktop icon sizes are present. |
+| V3-2 | Tauri shell and local Overview | The Linux bundles build and the live Overview works in light and dark. |
+| V3-3 | Monitoring, protection, assistant and system routes | Each page opens under Playwright in both themes. |
+| V3-4 | Model runtime, catalog, CLI and setup | Pull and verification enforce signed digests and refuse remote models. |
+| V3-5 | Explain-only chat and deterministic command previews | Golden replay isolation, raw-data boundary and contradiction tests pass, and two local models can be selected. |
+| V3-6 | Local model experiment | Real laptop and GPU server runs produce the matrix, report, and signed recommendation file. |
+| V3-7 | Windows desktop installers | The Windows MSI and NSIS install, and the dashboard identifies inactive sensors. |
+| V3-8 | Paper, guide and repository documentation | PDFs build, benchmarks point to measured result files, and the complete test suite passes. |

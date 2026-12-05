@@ -38,6 +38,11 @@ COMMANDS = [
     ["audit", "--help"],
     ["keygen", "--help"],
     ["verify", "--help"],
+    ["models", "--help"],
+    ["models", "bench", "--help"],
+    ["models", "recommend", "--help"],
+    ["chat", "--help"],
+    ["permit-hold", "--help"],
 ]
 
 

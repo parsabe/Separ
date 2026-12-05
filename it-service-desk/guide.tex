@@ -326,9 +326,20 @@ the dashboard explain it in sentences; Separ does not store the command text, so
 they ran at that time); and whether it was a false alarm. Note also the CPU and memory use of the
 \cmd{separ} process and the size of \cmd{/var/lib/separ/logs}.
 
-\paragraph{The dashboard.} \cmd{sudo separ gui --workdir /var/lib/separ --no-browser} prints the
-local address with its token; open it on the machine itself (or through an SSH tunnel to port
-8765). It shows each story with its three questions, score and explanation.
+\paragraph{The dashboard.}
+Install the optional Separ Desktop package and run \cmd{separ gui} as the signed-in user.
+The Overview gives protection mode, health and a timeline. Open a story to see its
+Origin, Contract and Effect evidence. The browser dashboard opens when the desktop
+executable is unavailable. To observe a remote Linux system daemon, forward its loopback
+port over SSH and use its scoped \cmd{dashboard.token} in the read-only desktop connection.
+Keep the token out of chat and support tickets.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{../docs/images/dashboard-light.png}\\[4pt]
+\includegraphics[width=.98\linewidth]{../docs/images/dashboard-dark.png}
+\caption{Separ Desktop in light and dark themes with synthetic demonstration data.}
+\end{figure}
 
 \paragraph{Criteria to move on} (to be fixed with the IT security officer before the pilot):
 \begin{itemize}
@@ -337,6 +348,83 @@ local address with its token; open it on the machine itself (or through an SSH t
   \item to \textbf{block} mode: a further period in warn mode meeting the same targets, a decision
     on pasted install commands (they will be blocked), and an agreed response process.
 \end{itemize}
+
+% ============================================================================
+\section{AI Assistant \& Local Models}
+\label{sec:local-models}
+
+The assistant explains Separ's existing decisions and answers questions about local
+documentation. Command previews run through the deterministic engine in isolation.
+Containment and policy changes follow the signed administrator workflow. Template
+explanations and protection remain available when the model runtime is offline.
+
+\subsection{Install Ollama}
+Obtain the official release archive and the SHA-256 digest published for the same
+asset. The example uses GitHub CLI to retrieve the checksum. On ARM64 use the
+corresponding \cmd{ollama-linux-arm64.tar.zst} archive. See the
+\href{https://docs.ollama.com/linux}{official Linux installation guide} for GPU packages.
+
+\begin{lstlisting}
+ollama_version=v0.40.21
+asset=ollama-linux-amd64.tar.zst
+gh release download "$ollama_version" -R ollama/ollama -p "$asset"
+digest=$(gh api "repos/ollama/ollama/releases/tags/$ollama_version" \
+  --jq '.assets[] | select(.name == "ollama-linux-amd64.tar.zst") | .digest')
+test -n "$digest" && test "${digest#sha256:}" != "$digest" || exit 1
+printf '%s  %s\n' "${digest#sha256:}" "$asset" | sha256sum -c - || exit 1
+sudo tar -C /usr -xf "$asset"
+getent passwd ollama >/dev/null || \
+  sudo useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
+sudo install -m 0644 packaging/system/ollama-separ.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ollama-separ
+\end{lstlisting}
+
+Use the loopback binding \cmd{127.0.0.1:11434}. If \cmd{ollama.service} already runs,
+install the supplied \cmd{separ.conf} drop-in under \cmd{/etc/systemd/system/ollama.service.d/},
+reload systemd and restart that service. Use one Ollama service on the port. The laptop
+profile keeps one loaded model and one parallel request. A server can apply
+\cmd{profile-server/separ-server.conf} for two resident models and four parallel requests.
+
+On Windows, run \cmd{winget install --id Ollama.Ollama -e} from PowerShell and restart Ollama
+after changing the user environment variables. The Separ MSI and EXE installers provide
+the desktop tools. Sensors \& Health displays \emph{Windows sensors: not yet available,
+protection inactive}.
+
+\subsection{Choose and verify a local model}
+Use the Assistant step of \cmd{separ setup --laptop} or \cmd{separ setup --server}.
+Setup lists models from the verified catalog, shows any signed Recommended and
+Suggested choices for the detected tier, then downloads and verifies the selected model
+before signing the policy. Recommended is the highest scoring eligible model. Suggested
+favours lower memory use when its score interval overlaps. Use \cmd{--no-assistant}
+to skip the download. For an existing installation, the administrator can remove or
+disable the \cmd{assistant} section, re-sign and reload the policy.
+
+\begin{lstlisting}
+separ models list
+separ models pull granite4.1-3b
+separ models verify
+separ chat --agent explainer --model granite4.1-3b
+separ models bench --tier laptop
+separ models recommend --key /path/to/admin.key
+\end{lstlisting}
+
+\begin{itemize}
+\item \textbf{Model not loading.} Check Ollama and run \cmd{separ models verify}.
+  A rebuilt upstream tag needs an administrator to review the digest and sign the revised policy.
+\item \textbf{Low memory.} Select a smaller verified model or use template explanations.
+\item \textbf{Port occupied.} Identify which service listens on port 11434 and ensure the
+  intended Ollama instance owns that loopback port.
+\end{itemize}
+
+\paragraph{For the data protection officer.}
+The assistant receives a controlled projection of post-Observe facts and published
+documentation. Free-form chat text goes to Ollama on this device. Dry-run command
+text stays in the checker. Chat is held in memory by default. When a user explicitly
+selects Save conversation, the local daemon writes the conversation under its
+owner-only work directory. Apply the same retention and access controls as other local
+diagnostic files. Model selection requires a digest authorised by the signed policy and
+the client refuses cloud models and off-device inference.
 
 % ============================================================================
 \section{Optional extras}
