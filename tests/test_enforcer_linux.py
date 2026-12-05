@@ -217,7 +217,7 @@ def test_cut_network_without_nft_or_cgroup_v2_is_unavailable(tmp_path):
 
 
 def test_quarantine_moves_to_a_private_dir_0400_and_undo_restores(tmp_path):
-    e, _ = enforcer(tmp_path)
+    e, _ = enforcer(tmp_path, euid=os.geteuid())
     shell = tmp_path / "www" / "x.php"
     shell.parent.mkdir()
     shell.write_text("<?php echo 'stand-in'; ?>")
@@ -234,7 +234,7 @@ def test_quarantine_moves_to_a_private_dir_0400_and_undo_restores(tmp_path):
 
 
 def test_quarantine_never_follows_a_symlink(tmp_path):
-    e, _ = enforcer(tmp_path)
+    e, _ = enforcer(tmp_path, euid=os.geteuid())
     outside = tmp_path / "etc-passwd-standin"
     outside.write_text("root:x:0:0\n")
     outside.chmod(0o644)

@@ -55,3 +55,38 @@ def test_cli_gui_attaches_to_running_daemon(tmp_path, capsys):
     assert res == 0
     out = capsys.readouterr().out
     assert "active daemon detected" in out
+
+
+def test_setup_custom_workdir_and_verify_with_public_key_file(tmp_path, capsys):
+    import threading
+
+    from refmon.live import LiveBarrier, make_http_server
+
+    wdir = tmp_path / "custom-user"
+    key = tmp_path / "admin" / "admin.key"
+    assert (
+        main(["setup", "--laptop", "--mode", "block", "--workdir", str(wdir), "--key", str(key)])
+        == 0
+    )
+    capsys.readouterr()
+
+    # verify accepts a public-key file path as well as a literal key string
+    assert main(["verify", str(wdir / "policy.yaml"), str(wdir / "admin.pub")]) == 0
+    assert "ok " in capsys.readouterr().out
+
+    # LiveBarrier, guard, and gui find the policy in --workdir and discover daemon.port
+    barrier = LiveBarrier(workdir=wdir, lab=True)
+    assert barrier.policy.mode.value == "block"
+    server = make_http_server(barrier, host="127.0.0.1", port=0)
+    actual_port = server.server_address[1]
+    (wdir / "daemon.port").write_text(f"{actual_port}\n", encoding="utf-8")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        assert main(["gui", "--workdir", str(wdir), "--no-browser"]) == 0
+        assert "active daemon detected" in capsys.readouterr().out
+        assert main(["guard", "--workdir", str(wdir), "--no-exec", "--", "echo", "hello"]) == 0
+        assert "ALLOW" in capsys.readouterr().out
+    finally:
+        server.shutdown()
+        server.server_close()

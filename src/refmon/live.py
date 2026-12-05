@@ -34,15 +34,19 @@ from typing import Any
 
 from .calculus import evidence as calc
 from .config import (
+    POLICY_NAME,
+    PUBLIC_KEY_NAME,
     SETUP_HINT,
     SYSTEM_WORKDIR,
     PolicyMissing,
     check_trusted,
     default_workdir,
+    is_root,
     migrate_legacy_workdir,
     resolve_policy_paths,
     secret_file,
     secure_dir,
+    system_config_present,
 )
 from .enforcer import SimulatedEnforcer
 from .families import NONE as NO_FAMILY
@@ -320,6 +324,15 @@ class LiveBarrier:
         default_location = workdir is None
         self.lab = lab  # serve --lab: the CLI client may choose origin and role (item 7)
         self.workdir = Path(workdir) if workdir is not None else default_live_workdir()
+        if (
+            policy_path is None
+            and workdir is not None
+            and not is_root()
+            and not system_config_present()
+            and (self.workdir / POLICY_NAME).is_file()
+            and (self.workdir / PUBLIC_KEY_NAME).is_file()
+        ):
+            policy_path = self.workdir / POLICY_NAME
         self.policy_path, self.pub_path = resolve_policy_paths(policy_path, public_key_path)
         for path, what in ((self.policy_path, "signed policy"), (self.pub_path, "public key")):
             if not path.is_file():
@@ -2331,9 +2344,13 @@ def send_guard_request(
     workdir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Send a command through the running local daemon, or fall back to an in-process barrier."""
+    wdir = Path(workdir) if workdir is not None else default_live_workdir()
+    if port == 8765:
+        with contextlib.suppress(OSError, ValueError):
+            port = int((wdir / "daemon.port").read_text(encoding="utf-8").strip())
     url = f"http://{host}:{port}/api/guard"
     headers = {"Content-Type": "application/json", "X-Separ-Client": "cli"}
-    token_path = (Path(workdir) if workdir is not None else default_live_workdir()) / "api.token"
+    token_path = wdir / "api.token"
     with contextlib.suppress(OSError):  # no daemon ran in this work directory: falls back below
         headers["X-Refmon-Token"] = token_path.read_text(encoding="utf-8").strip()
     body: dict[str, Any] = {"command": command, "execute": execute, "allow_non_block_exec": True}
@@ -2658,22 +2675,33 @@ def launch_gui(
                 break
 
     if token_file.is_file():
-        try:
+        probe_ports: list[int] = []
+        if port == 8765:
+            with contextlib.suppress(OSError, ValueError):
+                probe_ports.append(
+                    int((workdir_path / "daemon.port").read_text(encoding="utf-8").strip())
+                )
+        if port not in probe_ports:
+            probe_ports.append(port)
+        token = ""
+        with contextlib.suppress(OSError):
             token = token_file.read_text(encoding="utf-8").strip()
-            test_url = f"http://{host}:{port}/api/state"
-            req = urllib.request.Request(
-                test_url,
-                headers={"X-Separ-Token": token, "X-Refmon-Token": token},
-            )
-            with urllib.request.urlopen(req, timeout=1.5):
-                ui_url = f"http://localhost:{port}/#token={token}"
-                print(f"Separ GUI: active daemon detected on {ui_url}", flush=True)
-                if open_browser:
-                    with contextlib.suppress(Exception):
-                        open_desktop_app(ui_url)
-                return 0
-        except Exception:
-            pass  # Daemon not running, will start fresh below
+        for p in probe_ports:
+            try:
+                test_url = f"http://{host}:{p}/api/state"
+                req = urllib.request.Request(
+                    test_url,
+                    headers={"X-Separ-Token": token, "X-Refmon-Token": token},
+                )
+                with urllib.request.urlopen(req, timeout=1.5):
+                    ui_url = f"http://localhost:{p}/#token={token}"
+                    print(f"Separ GUI: active daemon detected on {ui_url}", flush=True)
+                    if open_browser:
+                        with contextlib.suppress(Exception):
+                            open_desktop_app(ui_url)
+                    return 0
+            except Exception:
+                pass  # Daemon not running on this port, keep checking or start fresh below
 
     ingest_cfg = ingest
     if not ingest_cfg:
@@ -2701,6 +2729,14 @@ def launch_gui(
             f"{border}\n",
             file=sys.stderr,
         )
+
+    if port == 8765:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind((host, port))
+            except OSError:
+                port = 0
 
     return serve_forever(
         host=host,

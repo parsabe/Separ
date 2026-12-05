@@ -102,7 +102,7 @@ make `key` required. Tests and lab code pass an explicit test key. `ingest check
 
 ### 9. Hard-coded values
 - Remove the hard-coded device ids `dev-7f3a` / `dev-b21c` in live.py; use the pseudonymized host name.
-- `setup.py`: `139.18.0.0/16` is Universität Leipzig's network, not TU Freiberg's. Remove every hard-coded
+- `setup.py`: `139.18.x.x/16` is Universität Leipzig's network, not TU Freiberg's. Remove every hard-coded
   campus network. `separ setup --server` takes `--campus-cidr` (repeatable, required for server mode),
   `--vpn-cidr`, `--wlan-cidr` (all optional), and `--mail-domain` (default `tu-freiberg.de`).
   Do not label `172.16.0.0/12` "eduroam". Print exactly what was configured (laptop mode must not

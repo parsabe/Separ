@@ -238,9 +238,13 @@ fi
 
 # ---- 3. the test run -----------------------------------------------------------------------------
 [ -x "$PY" ] || die "no .venv yet: run without --run-only first"
+for texbin in "$HOME/.TinyTeX/bin/x86_64-linux" "$HOME/.TinyTeX/bin/aarch64-linux"; do
+	[ -d "$texbin" ] && PATH="$texbin:$PATH"
+done
 export PATH="$VENV/bin:$PATH"
 OUT=$ROOT/build/test-machine/$(date +%Y%m%d-%H%M%S)
-mkdir -p "$OUT"
+mkdir -p "$OUT/mplconfig"
+export MPLCONFIGDIR="$OUT/mplconfig"
 declare -a NAMES=() RESULTS=() TIMES=()
 
 step() { # step NAME COMMAND... : runs it, logs to $OUT/NAME.log, records OK/FAIL and seconds
@@ -311,9 +315,6 @@ elif [ -f "$OUT/reproduce-diff.txt" ]; then
 	info "reproduce: the committed evaluation data in docs/evaluation/ reproduced exactly"
 fi
 cat <<'EOF'
-
-   Known on the development branch (not caused by this machine): the publishability check and the
-   test test_the_repository_itself report the address in SEPAR_FIXES.md until that is resolved.
 
    Next, by hand (the IT guide explains each one):
      .venv/bin/separ lab                              the interactive Attack Lab (menu)

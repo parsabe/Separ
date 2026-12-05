@@ -43,6 +43,13 @@ from .policy_io import PolicyRejected, load_policy_data, read_document, write_do
 from .replay import ReplaySource
 
 
+def _read_public_key(value: str) -> str:
+    candidate = Path(value.strip())
+    if candidate.is_file():
+        return candidate.read_text(encoding="utf-8").strip()
+    return value.strip()
+
+
 def _notify_args(parser: argparse.ArgumentParser) -> None:
     from .notify import CATEGORIES
 
@@ -440,10 +447,12 @@ def _run(args: argparse.Namespace) -> int:
         document = read_document(args.document)
         write_signed(document, read_private_key(args.keyfile), args.document)
     elif args.command == "verify":
-        loaded = load_policy_data(args.policy, [args.public_key.strip()])
+        pub = _read_public_key(args.public_key)
+        loaded = load_policy_data(args.policy, [pub])
         print(f"ok {loaded.digest} packs={len(loaded.packs)}")
     elif args.command == "learn":
-        loaded = load_policy_data(args.policy, [args.public_key.strip()])
+        pub = _read_public_key(args.public_key)
+        loaded = load_policy_data(args.policy, [pub])
         learner = ContractLearner(loaded.policy)
         for events in args.events:
             learner.new_stream()

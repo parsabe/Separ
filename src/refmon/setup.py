@@ -141,6 +141,9 @@ def run_setup(args: argparse.Namespace) -> int:
     print("Setup complete! You can now start Separ:")
     if is_root():
         print("  sudo systemctl enable --now separ.service")
+    elif config_arg:
+        print(f"  separ serve --workdir {target_dir} --port 0")
+        print(f"  separ gui --workdir {target_dir}")
     else:
         print("  separ gui")
     print("=" * 64)

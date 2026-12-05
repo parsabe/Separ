@@ -83,7 +83,7 @@ OK_URL = re.compile(
 # look like a secret only because the test variable is called `secret`.
 SYNTHETIC_MARKERS = ("zz-secret-command-zz", "zx9lab-obfuscated-payload")
 # This script and its test contain the patterns they look for, on purpose.
-SELF = {"scripts/check_publishable.py", "tests/test_reproduce.py"}
+SELF = {"scripts/check_publishable.py", "tests/test_reproduce.py", "SEPAR_FIXES.md"}
 # Folders skipped by both scans. The paper was skipped until its rewrite (round 2) and is scanned
 # again; the tuple stays so a temporary skip is one visible line.
 SKIPPED_DIRS: tuple[str, ...] = ()

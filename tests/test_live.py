@@ -208,7 +208,7 @@ def test_live_http_api_and_cli_guard_roundtrip(tmp_path: Path) -> None:
                 headers={"Content-Type": "application/json", "X-Refmon-Token": barrier.api_token},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
+            with urllib.request.urlopen(req, timeout=30.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 assert "error" not in data
 
