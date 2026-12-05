@@ -45,6 +45,8 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 CONTACT_MAIL = "parsa@parsabe.com"
 SYNTHETIC_MAIL = re.compile(
     r"@(?:[\w.-]*\.)?(?:example|invalid|test|localhost|github\.com)(?:\.\w+)?$"
+    r"|@\dx\.(?:png|jpg|jpeg|webp|ico|svg)$",
+    re.I,
 )
 HOME = re.compile(r"/home/[a-z][a-z0-9_-]*|/Users/[A-Za-z][\w-]*|/root/")
 IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
@@ -74,6 +76,10 @@ OK_URL = re.compile(
     r"|chkrootkit\.org|lwn\.net|docs\.kernel\.org|learn\.microsoft\.com)(?:[/?#:]|$)|"
     # Falco's official package host, in the install steps of scripts/falco_baseline.sh
     r"^https?://download\.falco\.org(?:[/?#:]|$)|"
+    # npm registry tarballs in app/package-lock.json and Tauri/Ollama/Vite official docs
+    r"^https?://registry\.npmjs\.org/|^https?://(?:v2\.)?tauri\.app(?:[/?#:]|$)|"
+    r"^https?://ollama\.com(?:[/?#:]|$)|^https?://echarts\.apache\.org(?:[/?#:]|$)|"
+    r"^https?://lucide\.dev(?:[/?#:]|$)|"
     # the verbatim GPL-3.0 text in LICENSE
     r"//fsf\.org/|//www\.gnu\.org/licenses/"
 )

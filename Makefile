@@ -5,7 +5,7 @@
 PY ?= .venv/bin/python
 PYTHON ?= python3.12
 
-.PHONY: test lint audit matrix publishable reproduce serve gui health scan-rootkit lab deb rpm wheels packages all clean
+.PHONY: test lint contrast audit matrix publishable reproduce serve gui health scan-rootkit lab deb rpm wheels packages all clean
 
 test:
 	$(PY) -m pytest -q
@@ -13,6 +13,9 @@ test:
 lint:
 	$(PY) -m ruff check .
 	$(PY) -m ruff format --check .
+
+contrast:
+	$(PY) scripts/check_contrast.py
 
 audit:
 	$(PY) -m separ.audit tests/golden
@@ -53,7 +56,7 @@ wheels:  # vendored, pinned wheels for install.sh in dist/wheels-<arch>/
 packages:  # build both .deb and .rpm installer packages in dist/
 	$(PY) packaging/build_packages.py --all
 
-all: lint test audit matrix publishable
+all: lint contrast test audit matrix publishable
 
 clean:
 	rm -rf build .pytest_cache .ruff_cache .hypothesis

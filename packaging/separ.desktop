@@ -2,11 +2,14 @@
 Version=1.0
 Type=Application
 Name=Separ
-GenericName=Behavioral Reference Monitor
-Comment=Real-time behavioral reference monitor & security incident tracer
+GenericName=Behavioral Security Monitor
+GenericName[de]=Verhaltensbasierter Sicherheitsmonitor
+Comment=Deterministic behavioral security monitor, live barrier & local explain-only assistant
+Comment[de]=Deterministischer Sicherheitsmonitor, Live-Barriere und lokaler Erklär-Assistent
 Exec=separ gui
 Icon=separ
 Terminal=false
 Categories=System;Security;Monitor;
-Keywords=security;monitor;packet;reference;barrier;audit;
+Keywords=separ;security;monitor;provenance;contracts;barrier;audit;
+StartupWMClass=separ-app
 StartupNotify=true

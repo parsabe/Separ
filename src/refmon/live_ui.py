@@ -16,25 +16,27 @@ DASHBOARD_HTML = """<!doctype html>
 <title>Separ | Behavioral Reference Monitor &amp; Event Tracer</title>
 <style>
 :root {
-  --bg: #f6f8fa;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --border: #d8dee4;
-  --border-soft: #eaeef2;
-  --text: #1f2328;
-  --muted: #59636e;
-  --allow-bg: #dafbe1;
-  --allow-fg: #1a7f37;
-  --allow-border: #4ac26b;
-  --hold-bg: #fff8c5;
-  --hold-fg: #9a6700;
-  --hold-border: #d4a72c;
-  --block-bg: #ffebe9;
-  --block-fg: #cf222e;
-  --block-border: #ff8182;
-  --neutral-bg: #eef1f4;
-  --neutral-fg: #424a53;
-  --primary: #0969da;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --surface-2: #f1f5f9;
+  --border: #e2e8f0;
+  --border-soft: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --allow-bg: #dcfce7;
+  --allow-fg: #15803d;
+  --allow-border: #86efac;
+  --hold-bg: #fef3c7;
+  --hold-fg: #b45309;
+  --hold-border: #fcd34d;
+  --block-bg: #fee2e2;
+  --block-fg: #b91c1c;
+  --block-border: #fca5a5;
+  --neutral-bg: #f1f5f9;
+  --neutral-fg: #475569;
+  --primary: #0e7490;
+  --brand-ember: #ea580c;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 body {

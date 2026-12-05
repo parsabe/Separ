@@ -168,22 +168,29 @@ def stage_files(stage_root: Path, arch: str, cache: Path | None = None) -> None:
             shutil.copy2(f, golden / f.name)
             (golden / f.name).chmod(0o644)
 
-    # Desktop entry & icon
+    # Desktop entry & icons (flat SVG + 16..512 hicolor PNGs)
     app_dir = stage_root / "usr" / "share" / "applications"
     app_dir.mkdir(parents=True, exist_ok=True)
-    for dname in ("separ.desktop", "refmon.desktop"):
-        desktop_src = PACKAGING_DIR / dname
-        if desktop_src.is_file():
-            shutil.copy2(desktop_src, app_dir / dname)
-            (app_dir / dname).chmod(0o644)
+    desktop_src = PACKAGING_DIR / "separ.desktop"
+    if desktop_src.is_file():
+        shutil.copy2(desktop_src, app_dir / "separ.desktop")
+        (app_dir / "separ.desktop").chmod(0o644)
 
     icon_dir = stage_root / "usr" / "share" / "icons" / "hicolor" / "scalable" / "apps"
     icon_dir.mkdir(parents=True, exist_ok=True)
-    for iname in ("separ.svg", "refmon.svg"):
+    for iname in ("separ.svg", "separ-dark.svg"):
         icon_src = PACKAGING_DIR / iname
         if icon_src.is_file():
             shutil.copy2(icon_src, icon_dir / iname)
             (icon_dir / iname).chmod(0o644)
+
+    for px in (16, 32, 64, 128, 256, 512):
+        png_src = PACKAGING_DIR / "icons" / f"separ-{px}.png"
+        if png_src.is_file():
+            px_dir = stage_root / "usr" / "share" / "icons" / "hicolor" / f"{px}x{px}" / "apps"
+            px_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(png_src, px_dir / "separ.png")
+            (px_dir / "separ.png").chmod(0o644)
 
     # Documentation & License
     for doc_name in ("separ", "refmon"):
@@ -493,9 +500,9 @@ fi
 /usr/share/separ
 /usr/share/refmon
 /usr/share/applications/separ.desktop
-/usr/share/applications/refmon.desktop
 /usr/share/icons/hicolor/scalable/apps/separ.svg
-/usr/share/icons/hicolor/scalable/apps/refmon.svg
+/usr/share/icons/hicolor/scalable/apps/separ-dark.svg
+/usr/share/icons/hicolor/*/apps/separ.png
 /usr/lib/systemd/user/separ-user.service
 /usr/lib/systemd/user/refmon-user.service
 /usr/lib/systemd/system/separ.service

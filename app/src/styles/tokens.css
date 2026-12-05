@@ -1,0 +1,89 @@
+/* Separ v3 Visual Design System — "Cool shield, hot fire" (Part C)
+ * Deep cyan on slate neutrals; ember orange is reserved strictly for brand marks.
+ * Every foreground/background text pair meets WCAG 2.1 AA (>= 4.5:1), verified by
+ * scripts/check_contrast.py in CI. No purple, violet, or indigo anywhere.
+ */
+
+:root,
+[data-theme="light"] {
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5F9;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --text-muted: #475569;
+  --primary: #0E7490;
+  --primary-hover: #155E75;
+  --primary-soft: #CFFAFE;
+  --on-primary: #FFFFFF;
+  --brand-ember: #EA580C;
+  --allow: #15803D;
+  --hold: #B45309;
+  --block: #B91C1C;
+  --info: #1D4ED8;
+  --allow-soft: #DCFCE7;
+  --hold-soft: #FEF3C7;
+  --block-soft: #FEE2E2;
+  --info-soft: #DBEAFE;
+
+  /* Categorical chart palette (max 5 + "other") */
+  --chart-1: #0E7490;
+  --chart-2: #0891B2;
+  --chart-3: #64748B;
+  --chart-4: #94A3B8;
+  --chart-5: #CA8A04;
+  --chart-other: #CBD5E1;
+
+  /* Elevation & geometry */
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06);
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --surface: #111827;
+  --surface-2: #1A2333;
+  --border: #263244;
+  --text: #E5E7EB;
+  --text-muted: #94A3B8;
+  --primary: #22D3EE;
+  --primary-hover: #67E8F9;
+  --primary-soft: #0E3A47;
+  --on-primary: #042F2E;
+  --brand-ember: #FB923C;
+  --allow: #4ADE80;
+  --hold: #FBBF24;
+  --block: #F87171;
+  --info: #60A5FA;
+  --allow-soft: #0F2E1C;
+  --hold-soft: #3A2A06;
+  --block-soft: #3B1111;
+  --info-soft: #172554;
+
+  /* Categorical chart palette (lighter step for dark backgrounds) */
+  --chart-1: #22D3EE;
+  --chart-2: #67E8F9;
+  --chart-3: #94A3B8;
+  --chart-4: #CBD5E1;
+  --chart-5: #FACC15;
+  --chart-other: #475569;
+
+  /* Dark theme uses border instead of shadow */
+  --shadow-card: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
