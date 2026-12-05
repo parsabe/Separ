@@ -52,6 +52,23 @@ fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Minimizing sends Separ to the tray (when one exists) instead of the taskbar or dock.
+#[cfg(target_os = "linux")]
+fn hide_on_minimize(app: &tauri::AppHandle) {
+    use gtk::prelude::*;
+    let Some(window) = app.get_webview_window("main") else { return };
+    let Ok(gtk_window) = window.gtk_window() else { return };
+    gtk_window.connect_window_state_event(move |_, event| {
+        let iconified = event
+            .new_window_state()
+            .contains(gtk::gdk::WindowState::ICONIFIED);
+        if iconified && window.app_handle().tray_by_id(TRAY_ID).is_some() {
+            let _ = window.hide();
+        }
+        gtk::glib::Propagation::Proceed
+    });
+}
+
 #[tauri::command]
 fn minimize_to_tray(window: tauri::WebviewWindow) -> Result<(), String> {
     if window.app_handle().tray_by_id(TRAY_ID).is_some() {
@@ -295,13 +312,26 @@ pub fn run() {
             if let Err(error) = install_tray(app.handle()) {
                 eprintln!("Separ tray unavailable: {error}");
             }
+            #[cfg(target_os = "linux")]
+            hide_on_minimize(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.app_handle().tray_by_id(TRAY_ID).is_some() && window.hide().is_ok() {
-                    api.prevent_close();
+            let has_tray = window.app_handle().tray_by_id(TRAY_ID).is_some();
+            match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    if has_tray && window.hide().is_ok() {
+                        api.prevent_close();
+                    }
                 }
+                // Windows and macOS report a minimize as a resize of a minimized window.
+                #[cfg(not(target_os = "linux"))]
+                WindowEvent::Resized(_) => {
+                    if has_tray && window.is_minimized().unwrap_or(false) {
+                        let _ = window.hide();
+                    }
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![

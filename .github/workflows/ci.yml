@@ -63,44 +63,31 @@ jobs:
         working-directory: app
 
   desktop-packages:
+    # v3.1: one installer per platform. The Linux binary is compiled once on Ubuntu 22.04 (glibc 2.35)
+    # and packaged as both .deb and .rpm, so the packages run on every newer distribution.
     strategy:
       fail-fast: false
       matrix:
         include:
           - id: linux
-            os: ubuntu-latest
-            bundle: deb
-          - id: fedora
-            os: ubuntu-latest
-            container: fedora:43
-            bundle: rpm
+            os: ubuntu-22.04
           - id: windows
             os: windows-latest
-            bundle: nsis
     runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container }}
     defaults:
       run:
         shell: bash
-    env:
-      APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
       - name: Linux build prerequisites
         if: matrix.id == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xdg-utils
-      - name: Fedora build prerequisites
-        if: matrix.id == 'fedora'
-        run: |
-          dnf -y install git gcc gcc-c++ make pkg-config webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel rpm-build nodejs npm python3-pip
+          sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xdg-utils rpm
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        if: matrix.id != 'fedora'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
-        if: matrix.id != 'fedora'
         with:
           node-version: "22"
           cache: npm
@@ -115,25 +102,13 @@ jobs:
           python -m pip install . pyinstaller
           python packaging/build_windows_sidecar.py
           app/src-tauri/binaries/separ-x86_64-pc-windows-msvc.exe --version
-      - name: Build installer
+      - name: Build installers
         run: |
-          if [ "${{ matrix.id }}" = "fedora" ]; then
-            python3 packaging/build_packages.py --desktop rpm
+          if [ "${{ matrix.id }}" = "linux" ]; then
+            python packaging/build_packages.py --desktop deb rpm
           else
-            python packaging/build_packages.py --desktop ${{ matrix.bundle }}
+            python packaging/build_packages.py --desktop nsis
           fi
-      - name: Test Debian installer
-        if: matrix.id == 'linux'
-        run: |
-          sudo apt-get install -y ./dist/installers/*.deb
-          separ --version
-          test -x /usr/bin/separ-app
-      - name: Test Fedora installer
-        if: matrix.id == 'fedora'
-        run: |
-          dnf -y install ./dist/installers/*.rpm
-          separ --version
-          test -x /usr/bin/separ-app
       - name: Test Windows installer
         if: matrix.id == 'windows'
         shell: pwsh
@@ -148,10 +123,52 @@ jobs:
           & (Join-Path $location "separ.exe") --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
+        if: matrix.id == 'linux'
         with:
-          path: dist/installers/*
+          path: dist/installers/separ_*_amd64.deb
           archive: false
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.id == 'linux'
+        with:
+          path: dist/installers/separ-*.x86_64.rpm
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.id == 'windows'
+        with:
+          path: dist/installers/separ-*-x64-setup.exe
+          archive: false
+          if-no-files-found: error
+
+  desktop-install-test:
+    # the very files the release attaches, installed on the distributions they target
+    needs: desktop-packages
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+            install: apt-get update && apt-get install -y ./dist/separ_*_amd64.deb
+          - image: debian:13
+            install: apt-get update && apt-get install -y ./dist/separ_*_amd64.deb
+          - image: fedora:43
+            install: dnf -y install ./dist/separ-*.x86_64.rpm
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: separ*
+          merge-multiple: true
+          path: dist
+      - name: Install
+        run: ${{ matrix.install }}
+      - name: separ --version, the desktop binary and its libraries
+        run: |
+          separ --version
+          test -x /usr/bin/separ-app
+          if ldd /usr/bin/separ-app | grep "not found"; then exit 1; fi
 
   packages:
     # review 2026-11, item 6: per-architecture packages with vendored, pinned wheels
@@ -203,10 +220,11 @@ jobs:
           test "$rc" -le 1
 
   release:
-    # round 2, A4: a version tag publishes the packages that passed every check above, including the
-    # install in ubuntu:24.04, debian:13 and rockylinux:9. Evaluation base tags (*-base) publish nothing.
+    # round 2, A4; v3.1: a version tag publishes the three installers (.deb, .rpm, Windows setup .exe)
+    # after every check above, including their install in ubuntu:24.04, debian:13 and fedora:43.
+    # Evaluation base tags (*-base) publish nothing.
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-base')
-    needs: [test, packages, install-test, desktop-test, desktop-packages]
+    needs: [test, packages, install-test, desktop-test, desktop-packages, desktop-install-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -226,25 +244,26 @@ jobs:
           core=$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' src/refmon/__init__.py)
           desktop=$(node -p "require('./app/package.json').version")
           tag="${GITHUB_REF_NAME#v}"
-          mkdir -p dist/release
+          # v3.1: one version for the core, the desktop and every installer
+          test "$core" = "$desktop" || { echo "core $core and desktop $desktop differ"; exit 1; }
           case "$tag" in
-            "$desktop") cp dist/desktop/* dist/release/ ;;
-            "$core"|"${core%.0}") cp dist/separ_*_amd64.deb dist/separ-*.x86_64.rpm dist/release/ ;;
-            *) echo "Tag $tag does not match core $core or desktop $desktop"; exit 1 ;;
+            "$core"|"${core%.0}") ;;
+            *) echo "Tag $tag does not name version $core"; exit 1 ;;
           esac
+          # one installer per platform: the .deb and .rpm carry the core and the desktop
+          mkdir -p dist/release
+          cp dist/desktop/separ_*_amd64.deb dist/desktop/separ-*.x86_64.rpm \
+            dist/desktop/separ-*-x64-setup.exe dist/release/
       - name: Checksums
         run: |
           cd dist/release
-          if compgen -G '*.exe' >/dev/null; then
-            sha256sum -- *
-          else
-            sha256sum -- * > SHA256SUMS
-            cat SHA256SUMS
-          fi
-      - name: Attach the packages to a GitHub Release
+          # printed on the release page, so the release holds only the three installers
+          { echo '```text'; sha256sum -- *; echo '```'; } > ../SHA256SUMS.md
+          cat ../SHA256SUMS.md
+      - name: Attach the installers to a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Separ $GITHUB_REF_NAME" \
-            --notes "Installers built and checked by CI." \
+            --notes-file dist/SHA256SUMS.md \
             dist/release/*

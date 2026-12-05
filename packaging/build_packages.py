@@ -586,6 +586,8 @@ fi
         f"_tmppath {rpm_topdir}/tmp",
         "--define",
         "_build_id_links none",
+        "--define",
+        "dist %{nil}",  # one package for every RPM distribution, not tagged with the build host's
         "--target",
         rpm_arch,
         str(spec_path),
@@ -605,7 +607,9 @@ fi
     return rpm_output
 
 
-def build_installers(formats: list[str], output_dir: Path, cache: Path | None) -> None:
+def build_installers(
+    formats: list[str], output_dir: Path, cache: Path | None, binary: Path | None = None
+) -> None:
     app = ROOT_DIR / "app"
     release = app / "src-tauri/target/release"
     if sys.platform == "win32":
@@ -622,12 +626,12 @@ def build_installers(formats: list[str], output_dir: Path, cache: Path | None) -
         return
     if sys.platform != "linux" or "nsis" in formats:
         raise SystemExit("build deb and rpm on Linux and nsis on Windows")
-    subprocess.run(["npm", "run", "tauri", "build", "--", "--no-bundle"], cwd=app, check=True)
+    if binary is None:
+        subprocess.run(["npm", "run", "tauri", "build", "--", "--no-bundle"], cwd=app, check=True)
+        binary = release / "separ-app"
     builders = {"deb": build_deb, "rpm": build_rpm}
     for format_name in formats:
-        builders[format_name](
-            host_arch(), cache, desktop_binary=release / "separ-app", output_dir=output_dir
-        )
+        builders[format_name](host_arch(), cache, desktop_binary=binary, output_dir=output_dir)
 
 
 def main() -> int:
@@ -647,6 +651,12 @@ def main() -> int:
         default=DIST_DIR / "installers",
         help="destination for desktop installers",
     )
+    parser.add_argument(
+        "--desktop-binary",
+        type=Path,
+        default=None,
+        help="Linux: package this prebuilt separ-app instead of compiling it",
+    )
     parser.add_argument("--arch", choices=sorted(ARCHES), default=host_arch())
     parser.add_argument("--wheel-cache", default=None, help="offline: take wheels from here")
     parser.add_argument(
@@ -658,7 +668,10 @@ def main() -> int:
     cache = Path(args.wheel_cache) if args.wheel_cache else None
 
     if args.desktop:
-        build_installers(list(dict.fromkeys(args.desktop)), args.output_dir.resolve(), cache)
+        binary = args.desktop_binary.resolve() if args.desktop_binary else None
+        build_installers(
+            list(dict.fromkeys(args.desktop)), args.output_dir.resolve(), cache, binary
+        )
         return 0
     if args.wheels_only:
         out = DIST_DIR / f"wheels-{args.arch}"

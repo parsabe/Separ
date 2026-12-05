@@ -15,7 +15,7 @@ test("shows the Separ artwork and waits for the dashboard to load", async ({ pag
   await expect(progress).toHaveAttribute("aria-valuenow", "75");
   const art = page.getByRole("img", { name: "Separ", exact: true });
   await expect(art).toBeVisible();
-  await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2400);
+  await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1600);
 
   allowState();
   await expect(page.getByRole("heading", { name: "Protection Overview" })).toBeVisible();

@@ -4,9 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Separ — Protection Overview &amp; Explain-Only Assistant</title>
+    <style>
+      /* no white flash before the stylesheet arrives */
+      html, body { margin: 0; height: 100%; background: #050607; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The startup screen before the script runs; React replaces it with the same markup. -->
+      <main class="startup startup-boot">
+        <section class="startup-stage" aria-label="Starting Separ">
+          <div class="startup-art-frame">
+            <img src="./src/assets/separ-splash.jpg" class="startup-art" alt="Separ" fetchpriority="high" />
+            <span class="startup-shine" aria-hidden="true"></span>
+          </div>
+          <div class="startup-content">
+            <div class="startup-status"><h1>Starting Separ</h1><span aria-hidden="true">6%</span></div>
+            <div class="startup-progress"><div class="startup-fill" style="width: 6%"></div></div>
+            <p>Loading…</p>
+          </div>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

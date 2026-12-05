@@ -19,6 +19,7 @@ export function App() {
   const [prefs, setPrefs] = useState(defaults);
   const [connection, setConnection] = useState(initial);
   const [startup, setStartup] = useState<StartupStage | null>("connection");
+  const [leaving, setLeaving] = useState(false);
   const [initialState, setInitialState] = useState<DaemonState | null>(null);
   const client = useMemo(() => new SeparApiClient(connection.endpoint, connection.token, connection.readOnly), [connection]);
 
@@ -43,10 +44,14 @@ export function App() {
       const state = await local.getState(dashboardSignal).catch(() => null);
       if (stop.signal.aborted) return;
       setInitialState(state);
-      await new Promise(resolve => setTimeout(resolve, Math.max(0, 650 - (performance.now() - start))));
+      // long enough for the bar to be seen filling, never a delay once the work took that long
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, 1500 - (performance.now() - start))));
       if (stop.signal.aborted) return;
       setStartup("ready");
-      await new Promise(resolve => setTimeout(resolve, 180));
+      await new Promise(resolve => setTimeout(resolve, 550));
+      if (stop.signal.aborted) return;
+      setLeaving(true);
+      await new Promise(resolve => setTimeout(resolve, 420));
       if (!stop.signal.aborted) setStartup(null);
     }
 
@@ -60,7 +65,7 @@ export function App() {
   }
 
   return <I18nProvider locale={prefs.locale} onChangeLocale={locale => updatePrefs({ locale })}>
-    {startup ? <Startup stage={startup} /> : <Dashboard {...{ connection, setConnection, initialState, client, prefs, updatePrefs }} />}
+    {startup ? <Startup stage={startup} leaving={leaving} /> : <Dashboard {...{ connection, setConnection, initialState, client, prefs, updatePrefs }} />}
   </I18nProvider>;
 }
 
