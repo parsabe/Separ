@@ -242,6 +242,11 @@ def _starts_ephemeral(path: str) -> bool:
     return any(path == d or path.startswith(f"{d}/") for d in EPHEMERAL_DIRS)
 
 
+def _own_uid() -> int:
+    """The scanning user's uid; -1 where the OS has none (Windows: no /proc, every view absent)."""
+    return os.getuid() if hasattr(os, "getuid") else -1
+
+
 class RootkitScanner:
     """Read-only, multi-engine Linux rootkit scanner safe for unprivileged shared servers."""
 
@@ -268,7 +273,7 @@ class RootkitScanner:
         self._raw_subjects.clear()
         self._jit_seen.clear()
         cfg = self.config
-        uid = os.getuid() if cfg.target_uid is None else cfg.target_uid
+        uid = _own_uid() if cfg.target_uid is None else cfg.target_uid
         self_pid = os.getpid() if cfg.self_pid is None else cfg.self_pid
         passes = max(1, cfg.passes)
 
@@ -998,7 +1003,7 @@ def calibrate(config: ScanConfig, passes: int, *, key: bytes) -> dict[str, objec
     if passes < 1:
         raise ValueError("calibration needs at least one pass")
     scanner = RootkitScanner(config, key=key)
-    uid = os.getuid() if config.target_uid is None else config.target_uid
+    uid = _own_uid() if config.target_uid is None else config.target_uid
     hits = {"modules": 0, "pids": 0, "tcp": 0}
     any_hit = 0
     for i in range(passes):

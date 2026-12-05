@@ -185,3 +185,13 @@ def test_cli_calibrate_stores_the_rate_and_the_next_scan_weighs_with_it(tmp_path
     assert report["race_prob_source"] == "calibrated"
     # the cross-view weight follows the measured rate: ln(0.99) - 2 ln(p_race)
     assert crossview_nats(2, 1 / 20, 8.0) == pytest.approx(math.log(0.99) - 2 * math.log(1 / 20))
+
+
+def test_a_host_without_posix_uids_scans_without_crashing(tmp_path, monkeypatch):
+    """The Windows desktop sidecar runs the daemon's scan at start; Windows has no os.getuid and
+    no /proc, so every view is unavailable and the scan raises nothing (no evidence, no crash)."""
+    cfg = _cfg(tmp_path / "no-proc", tmp_path / "no-sys", tmp_path / "no-etc", target_uid=None)
+    monkeypatch.delattr(os, "getuid")
+    report, _ = evaluate_rootkit_scan(cfg, key=LAB_REPLAY_KEY)
+    assert report.findings == ()
+    assert report.capabilities["proc_fs"] == "unavailable"
